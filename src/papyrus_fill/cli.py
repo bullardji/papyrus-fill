@@ -13,11 +13,11 @@ import numpy as np
 
 from . import __version__
 from .data import SCANS, ct_url, demo_mesh, m7_url
-from .geometry import prepare
+from .geometry import adjust_with_pins, is_enclosed, overhang, prepare, prepare_open
 from .imaging import views
 from .mesh import Mesh, holes, select
 from .review import extract_ct, read_pins, write_review
-from .solver import sample, solve
+from .solver import DEPTH, GROW_DEPTH, grow, sample, solve
 from .volume import Volume
 
 
@@ -118,14 +118,34 @@ def solve_one(args):
     points[~known] = -1
     label = args.m7 if args.m7 in SCANS else "Custom array"
     start = perf_counter()
-    patch = prepare(points, known, target)
-    pins = read_pins(args.pins, patch)
     evidence = Volume(
         m7_url(args.m7) if args.m7 in SCANS else args.m7, args.cache, args.jobs
     )
-    print(f"Sampling {patch.target.sum():,} work cells on {label}", flush=True)
-    profiles = sample(patch, evidence)
-    result = solve(patch, profiles, pins=pins)
+    review_depth = DEPTH
+    if is_enclosed(known, target):
+        patch = prepare(points, known, target)
+        pins = read_pins(args.pins, patch)
+        print(f"Sampling {patch.target.sum():,} work cells on {label}", flush=True)
+        profiles = sample(patch, evidence)
+        evidence.clear()
+        result = solve(patch, profiles, pins=pins)
+    elif overhang(known, target) <= 24:
+        patch = prepare_open(points, known, target)
+        pins = read_pins(args.pins, patch)
+        print(f"Sampling {patch.target.sum():,} work cells on {label}", flush=True)
+        profiles = sample(patch, evidence)
+        evidence.clear()
+        result = solve(patch, profiles, pins=pins)
+    else:
+        print(f"Extending {int(target.sum()):,} open-boundary cells on {label}", flush=True)
+        result = grow(points, known, target, evidence)
+        patch = result.patch
+        pins = read_pins(args.pins, patch)
+        if pins:
+            result.height = adjust_with_pins(patch, result.height, pins)
+        review_depth = GROW_DEPTH
+        profiles = None if args.no_review else sample(patch, evidence, depth=review_depth)
+        evidence.clear()
     q = result.apply(mesh.points)
     elapsed = perf_counter() - start
     issues = result.export_issues()
@@ -146,6 +166,7 @@ def solve_one(args):
         ct = extract_ct(result, vol)
         panels = views(vol, q, patch)
         ct_missing = len(vol.missing)
+        vol.clear()
     written = not issues or args.export_flagged
     name = ("flagged" if issues else "draft") + ".tifxyz"
     report = {
@@ -183,6 +204,7 @@ def solve_one(args):
                 pins=pins,
                 title=label,
                 issues=issues,
+                depth=review_depth,
             )
         (staging / "report.json").write_text(
             json.dumps(report, indent=2, allow_nan=False) + "\n"

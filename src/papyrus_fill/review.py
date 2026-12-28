@@ -44,11 +44,13 @@ def extract_ct(result, volume):
     """Aligned CT context ±32 voxels around the proposed depth on each ray."""
     patch = result.patch
     grid = patch.surface(result.height)
-    ct = volume.stack(grid, patch.n, np.arange(-32, 33))
-    ct[~(patch.known | patch.target)] = 0
-    if not np.isfinite(ct).all() or ct.min() < 0 or ct.max() > 255:
-        raise ValueError("The review expects 8-bit CT intensities")
-    return np.rint(ct).astype("u1")
+    return volume.stack(
+        grid,
+        patch.n,
+        np.arange(-32, 33),
+        mask=patch.known | patch.target,
+        out_dtype=np.uint8,
+    )
 
 
 def encode(values, fmt):
@@ -66,6 +68,7 @@ def write_review(
     pins=(),
     title="Local patch",
     issues=None,
+    depth=DEPTH,
 ):
     patch = result.patch
     # Only embed scalar arrays and plain text. Escape markup even in a
@@ -77,7 +80,7 @@ def write_review(
         "origin": [int(s.start) for s in patch.box],
         "factors": list(patch.factors),
         "patch": patch.fingerprint,
-        "depth": DEPTH,
+        "depth": depth,
         "pins": pins,
         "stats": result.stats(),
         "issues": result.export_issues() if issues is None else issues,

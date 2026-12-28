@@ -104,3 +104,50 @@ def test_export_holds(example):
     result.folded[15, 15] = True
     result.height[15, 15] = 121.0
     assert len(result.export_issues()) == 4
+
+
+def test_open_boundary_extension_and_bridges(tmp_path):
+    from conftest import zarr_array
+
+    from papyrus_fill.solver import repair
+    from papyrus_fill.volume import Volume
+
+    # Curved cylindrical sheet in a synthetic 3D volume (z = 150 + 18 * sin(x / 75))
+    h, w = 24, 52
+    y, x = np.mgrid[:h, :w]
+    xs = 30.0 + x * 5.0
+    ys = 30.0 + y * 5.0
+    zs = 150.0 + 18.0 * np.sin((xs - 30.0) / 75.0)
+    gt = np.stack([xs, ys, zs], axis=-1).astype("f4")
+
+    zz, yy, xx = np.ogrid[:310, :180, :320]
+    surf_z = 150.0 + 18.0 * np.sin((xx - 30.0) / 75.0)
+    sig = np.broadcast_to(
+        np.rint(248.0 * np.exp(-0.5 * ((zz - surf_z) / 1.55) ** 2)).astype("u1"),
+        (310, 180, 320),
+    )
+    arr = tmp_path / "open.zarr" / "0"
+    zarr_array(arr, sig, (64, 64, 64))
+    vol = Volume(arr, tmp_path / "cache")
+
+    # 1. One-sided cantilever extension (overhang = 34 > 24 -> marching grow)
+    k_side = np.zeros((h, w), bool)
+    k_side[:, :14] = True
+    t_side = np.zeros((h, w), bool)
+    t_side[:, 14:48] = True
+    pts = np.where(k_side[..., None], gt, -1.0).astype("f4")
+    res_side = repair(pts, k_side, t_side, vol)
+    q_side = res_side.apply(pts)
+    assert np.array_equal(q_side[k_side], gt[k_side])
+    assert np.abs(q_side[t_side, 2] - gt[t_side, 2]).mean() < 1.0
+
+    # 2. Two-sided bridge with open top/bottom edges (between, overhang = 0 -> direct MixedPoisson)
+    k_bet = np.zeros((h, w), bool)
+    k_bet[:, :10] = True
+    k_bet[:, 42:] = True
+    t_bet = ~k_bet
+    pts2 = np.where(k_bet[..., None], gt, -1.0).astype("f4")
+    res_bet = repair(pts2, k_bet, t_bet, vol)
+    q_bet = res_bet.apply(pts2)
+    assert np.array_equal(q_bet[k_bet], gt[k_bet])
+    assert np.abs(q_bet[t_bet, 2] - gt[t_bet, 2]).mean() < 0.6

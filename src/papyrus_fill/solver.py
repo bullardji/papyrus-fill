@@ -9,27 +9,39 @@ from scipy import ndimage as ndi
 from scipy import sparse
 from scipy.sparse.linalg import splu
 
-from .geometry import Patch, adjust_with_pins, prepare
+from .geometry import (
+    Patch,
+    adjust_with_pins,
+    frame,
+    is_enclosed,
+    natural_plate,
+    overhang,
+    prepare,
+    prepare_open,
+)
 from .volume import Volume
 
 DEPTH = 120
 BANDS = (40, 40, 20, 20, 12, 12, 8, 8, 5)
+GROW_DEPTH = 48
+GROW_BANDS = (28, 20, 12, 8, 5)
 
 
-def sample(patch: Patch, evidence: Volume) -> np.ndarray:
+def sample(patch: Patch, evidence: Volume, depth: int = DEPTH) -> np.ndarray:
     """Average four trilinear samples in each tangent plane, at each depth."""
     offsets = [
         (dy * patch.row + dx * patch.col).astype("f4")
         for dy in (-1.25, 1.25)
         for dx in (-1.25, 1.25)
     ]
-    volume = evidence.stack(
-        patch.p, patch.n, np.arange(-DEPTH, DEPTH + 1), offsets=offsets
+    return evidence.stack(
+        patch.p,
+        patch.n,
+        np.arange(-depth, depth + 1),
+        offsets=offsets,
+        mask=patch.known | patch.target,
+        out_dtype=np.uint8,
     )
-    if not np.isfinite(volume).all() or volume.min() < 0 or volume.max() > 255:
-        raise ValueError("Expected surface scores from 0 to 255")
-    volume[~(patch.known | patch.target)] = 0
-    return np.rint(volume).astype("u1")
 
 
 @dataclass
@@ -39,21 +51,31 @@ class Ridges:
     amplitude: np.ndarray
 
     @classmethod
-    def detect(cls, profiles):
+    def detect(cls, profiles, depth=DEPTH, strip=32):
         """Local maxima, centered to sub-voxel precision in a seven-sample window."""
-        a = ndi.gaussian_filter1d(profiles.astype("f4") / 255.0, 0.94, axis=2)
-        good = (a > 0.13) & (a > np.roll(a, 1, axis=2)) & (a >= np.roll(a, -1, axis=2))
-        good[..., :3] = False
-        good[..., -3:] = False
-        row, col, z = np.nonzero(good)
-        if len(z) < 2:
+        rows, cols, _ = profiles.shape
+        window = np.arange(-3, 4, dtype=np.float32)
+        cells_l, depth_l, amp_l = [], [], []
+        for r0 in range(0, rows, strip):
+            r1 = min(rows, r0 + strip)
+            a = profiles[r0:r1].astype(np.float32)
+            a /= 255.0
+            ndi.gaussian_filter1d(a, 0.94, axis=2, output=a)
+            mid = a[..., 3:-3]
+            good = (mid > 0.13) & (mid > a[..., 2:-4]) & (mid >= a[..., 4:-2])
+            row, col, z = np.nonzero(good)
+            if len(z):
+                z = z + 3
+                w = a[row[:, None], col[:, None], z[:, None] + np.arange(-3, 4)]
+                d = z + (w @ window) / w.sum(1) - depth
+                cells_l.append((row + r0) * cols + col)
+                depth_l.append(d)
+                amp_l.append(np.minimum(a[row, col, z] * 1.4, 1.0))
+        if not cells_l or sum(len(x) for x in cells_l) < 2:
             raise ValueError(
                 "Insufficient surface evidence. Check the aligned level-0 surface probability array"
             )
-        window = np.arange(-3, 4)
-        w = a[row[:, None], col[:, None], z[:, None] + window]
-        depth = z + (w @ window) / w.sum(1) - DEPTH
-        return cls(row * a.shape[1] + col, depth, np.minimum(a[row, col, z] * 1.4, 1))
+        return cls(np.concatenate(cells_l), np.concatenate(depth_l), np.concatenate(amp_l))
 
     def links(self, shape):
         """Match mutually nearest ridges between adjacent rays on each axis.
@@ -127,38 +149,77 @@ def estimate_slopes(links, h, bias, band):
     return slopes
 
 
-class Dirichlet:
-    """Factor the four-neighbor Laplacian once, with a zero displacement rim."""
+class MixedPoisson:
+    """Factor the four-neighbor Laplacian on `free` with h=0 on `fixed` and Neumann on exterior."""
 
-    def __init__(self, target):
-        r, c = np.nonzero(target)
-        row = np.arange(len(r))
-        idx = np.full(target.shape, -1)
-        idx[target] = row
-        mat = sparse.eye(len(row), format="csr") * 4
-        for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            j = idx[r + dr, c + dc]
-            mask = j >= 0
-            mat -= sparse.csr_matrix(
-                (np.ones(mask.sum()), (row[mask], j[mask])), shape=mat.shape
-            )
-        self.matrix = mat.tocsc()
-        self.target = target
+    def __init__(self, fixed, free):
+        self.fixed = fixed
+        self.free = free
+        valid = fixed | free
+        h, w = valid.shape
+        n = int(free.sum())
+        idx = np.full((h, w), -1, dtype=np.int32)
+        idx[free] = np.arange(n, dtype=np.int32)
+        self.n = n
+        diag = np.zeros(n, dtype=np.float64)
+        er, ec, ev = [], [], []
+        self.edges = []
+        for axis, (dr, dc) in enumerate(((1, 0), (0, 1))):
+            u_sl = np.s_[: h - dr, : w - dc]
+            v_sl = np.s_[dr:, dc:]
+            active = valid[u_sl] & valid[v_sl] & (free[u_sl] | free[v_sl])
+            ur, uc = np.nonzero(active)
+            u_id = idx[ur, uc]
+            v_id = idx[ur + dr, uc + dc]
+            self.edges.append((axis, ur, uc, u_id, v_id))
+            u_free = u_id >= 0
+            v_free = v_id >= 0
+            both = u_free & v_free
+            np.add.at(diag, u_id[u_free], 1.0)
+            np.add.at(diag, v_id[v_free], 1.0)
+            if both.any():
+                er.extend([u_id[both], v_id[both]])
+                ec.extend([v_id[both], u_id[both]])
+                ones = -np.ones(int(both.sum()), dtype=np.float64)
+                ev.extend([ones, ones])
+        mat = sparse.diags(diag, format="csc")
+        if er:
+            mat = (
+                mat
+                + sparse.csc_matrix(
+                    (np.concatenate(ev), (np.concatenate(er), np.concatenate(ec))),
+                    shape=(n, n),
+                )
+            ).tocsc()
+        self.matrix = mat
         self.factor = splu(self.matrix, permc_spec="MMD_AT_PLUS_A")
 
     def fit(self, dy, dx, anchor=None):
         """Minimize squared gradient mismatch plus an optional depth penalty."""
-        rhs = np.roll(dy, 1, 0) - dy + np.roll(dx, 1, 1) - dx
+        rhs = np.zeros(self.n, dtype=np.float64)
+        for axis, ur, uc, u_id, v_id in self.edges:
+            g = (dy if axis == 0 else dx)[ur, uc]
+            u_free = u_id >= 0
+            v_free = v_id >= 0
+            if u_free.any():
+                np.add.at(rhs, u_id[u_free], -g[u_free])
+            if v_free.any():
+                np.add.at(rhs, v_id[v_free], g[v_free])
         factor = self.factor
         if anchor is not None:
             values, mass = anchor
-            wt = 0.02 * mass
-            rhs += values * wt
-            matrix = self.matrix + sparse.diags(wt[self.target], format="csc")
+            wt = 0.02 * mass[self.free]
+            rhs += values[self.free] * wt
+            # Release base factorization before factoring the final anchored system.
+            self.factor = None
+            matrix = self.matrix + sparse.diags(wt, format="csc")
             factor = splu(matrix, permc_spec="MMD_AT_PLUS_A")
-        out = np.zeros_like(rhs, dtype=float)
-        out[self.target] = factor.solve(rhs[self.target])
+        out = np.zeros(self.free.shape, dtype=np.float64)
+        out[self.free] = factor.solve(rhs)
         return out
+
+
+Dirichlet = MixedPoisson
 
 
 @dataclass
@@ -206,12 +267,14 @@ class Result:
         }
 
 
-def solve(patch: Patch, profiles: np.ndarray, *, pins=()) -> Result:
-    """Estimate an enclosed surface from an M7 score stack and optional depth pins."""
+def solve(
+    patch: Patch, profiles: np.ndarray, *, pins=(), depth: int = DEPTH, bands=BANDS
+) -> Result:
+    """Estimate a surface over `patch.target` from an M7 score stack and optional depth pins."""
     t = patch.target
-    if profiles.shape != (*t.shape, 2 * DEPTH + 1) or profiles.dtype != np.uint8:
+    if profiles.shape != (*t.shape, 2 * depth + 1) or profiles.dtype != np.uint8:
         raise ValueError("Expected one uint8 depth profile per review grid cell")
-    ridges = Ridges.detect(profiles)
+    ridges = Ridges.detect(profiles, depth=depth)
     rim = patch.known.flat[ridges.cells] & (np.abs(ridges.depth) < 4)
     rim_fraction = len(np.unique(ridges.cells[rim])) / patch.known.sum()
     if rim.sum() < 6 or not t.flat[ridges.cells].any():
@@ -220,13 +283,14 @@ def solve(patch: Patch, profiles: np.ndarray, *, pins=()) -> Result:
         )
     bias = float(np.median(ridges.depth[rim]))
     links = ridges.links(t.shape)
-    graph = Dirichlet(t)
+    graph = MixedPoisson(patch.known, t)
     h = np.zeros(t.shape)
-    for i, band in enumerate(BANDS):
+    coarse = h
+    for i, band in enumerate(bands):
         slopes = estimate_slopes(links, h, bias, band)
-        anchor = ridges.near(h, bias, 4.0) if i == len(BANDS) - 1 else None
+        anchor = ridges.near(h, bias, 4.0) if i == len(bands) - 1 else None
         h = 0.16 * h + 0.84 * graph.fit(*slopes, anchor=anchor)
-        if i == 5:
+        if i == min(5, max(0, len(bands) - 3)):
             coarse = h
     h = adjust_with_pins(patch, h, pins)
     _, mass = ridges.near(h, bias, 2.5)
@@ -242,12 +306,147 @@ def solve(patch: Patch, profiles: np.ndarray, *, pins=()) -> Result:
         + 0.32 * np.tanh(drift / 2)
         + 0.25 * np.tanh(distance / 35)
     )
-    attention[folded | (np.abs(h) > 105)] = 1.0
+    attention[folded | (np.abs(h) > depth - 15)] = 1.0
     attention[~t] = 0.0
     return Result(patch, h, attention, support, folded, bias, float(rim_fraction))
 
 
+def grow(
+    points,
+    known,
+    target,
+    evidence: Volume,
+    *,
+    pins=(),
+    window: int = 24,
+    commit: int = 8,
+    collar: int = 10,
+    depth: int = GROW_DEPTH,
+    bands=GROW_BANDS,
+) -> Result:
+    """Extend an open-boundary sheet by receding-horizon ridge-gradient marching."""
+    known, target = np.asarray(known, bool), np.asarray(target, bool)
+    if not np.issubdtype(points.dtype, np.floating):
+        raise ValueError("Use floating-point XYZ")
+    if points.shape != (*known.shape, 3) or target.shape != known.shape:
+        raise ValueError("Expected a [rows, columns, 3] mesh and two aligned masks")
+    if not target.any() or (target & known).any():
+        raise ValueError("Select a nonempty target disjoint from the anchors")
+    if not known.any() or not np.isfinite(points[known]).all():
+        raise ValueError("Anchor coordinates must be finite")
+    r, c = np.nonzero(target)
+    if (np.ptp(r) + 1) * (np.ptp(c) + 1) > 180000:
+        raise ValueError(
+            "Select a nonempty local extension up to 180,000 grid positions including its bounding box"
+        )
+    P = np.where(known[..., None], points, 0.0).astype(np.float64)
+    active = known.copy()
+    remaining = target & ~active
+    support_full = np.zeros(known.shape, dtype=np.float64)
+    drift_full = np.zeros(known.shape, dtype=np.float64)
+    rim_fracs = []
+    biases = []
+
+    while remaining.any():
+        dist_a = ndi.distance_transform_edt(~active)
+        dmin = float(dist_a[remaining].min())
+        front = remaining & (dist_a <= dmin + window)
+        commit_mask = (
+            front
+            if int(remaining.sum()) <= int(front.sum())
+            else remaining & (dist_a <= dmin + commit)
+        )
+        col_mask = active & (ndi.distance_transform_edt(~front) <= collar)
+        local_valid = col_mask | front
+        rr, cc = np.nonzero(local_valid)
+        sl = np.s_[
+            max(0, int(rr.min()) - 2) : min(known.shape[0], int(rr.max()) + 3),
+            max(0, int(cc.min()) - 2) : min(known.shape[1], int(cc.max()) + 3),
+        ]
+        loc_c, loc_f, loc_commit = col_mask[sl], front[sl], commit_mask[sl]
+        loc_v = loc_c | loc_f
+        loc_p = natural_plate(np.where(loc_c[..., None], P[sl], 0.0), loc_c, loc_f)
+        pf = loc_p.copy()
+        if not loc_v.all():
+            ix = ndi.distance_transform_edt(
+                ~loc_v, return_distances=False, return_indices=True
+            )
+            pf[~loc_v] = pf[tuple(ix[:, ~loc_v])]
+        n, row_d, col_d = frame(pf, sigma=1.8)
+        step_patch = Patch(sl, (1, 1), pf, n, row_d, col_d, loc_c, loc_f)
+        profiles = sample(step_patch, evidence, depth=depth)
+        try:
+            ridges = Ridges.detect(profiles, depth=depth)
+        except ValueError:
+            ridges = None
+        if ridges is not None and loc_f.flat[ridges.cells].any():
+            rim = loc_c.flat[ridges.cells] & (np.abs(ridges.depth) < 4)
+            rim_fracs.append(len(np.unique(ridges.cells[rim])) / max(1, int(loc_c.sum())))
+            bias = float(np.median(ridges.depth[rim])) if rim.sum() >= 6 else 0.0
+            biases.append(bias)
+            links = ridges.links(loc_f.shape)
+            graph = MixedPoisson(loc_c, loc_f)
+            h = np.zeros(loc_f.shape, dtype=np.float64)
+            coarse = h
+            for i, band in enumerate(bands):
+                slopes = estimate_slopes(links, h, bias, band)
+                anchor = ridges.near(h, bias, 4.0) if i == len(bands) - 1 else None
+                h = 0.16 * h + 0.84 * graph.fit(*slopes, anchor=anchor)
+                if i == max(0, len(bands) - 3):
+                    coarse = h
+            _, mass = ridges.near(h, bias, 2.5)
+            support_full[sl][loc_commit] = np.minimum(
+                1.0, ndi.gaussian_filter(mass, 1.5)
+            )[loc_commit]
+            drift_full[sl][loc_commit] = ndi.gaussian_filter(np.abs(h - coarse), 2.0)[
+                loc_commit
+            ]
+            loc_p[loc_f] = loc_p[loc_f] + n[loc_f] * h[loc_f][..., None]
+        P[sl][loc_commit] = loc_p[loc_commit]
+        active |= commit_mask
+        remaining &= ~commit_mask
+
+    col_final = known & (ndi.distance_transform_edt(~target) <= 12)
+    if not col_final.any():
+        col_final = known
+    local_valid = col_final | target
+    rr, cc = np.nonzero(local_valid)
+    sl = np.s_[
+        max(0, int(rr.min()) - 2) : min(known.shape[0], int(rr.max()) + 3),
+        max(0, int(cc.min()) - 2) : min(known.shape[1], int(cc.max()) + 3),
+    ]
+    k_loc, t_loc = col_final[sl], target[sl]
+    v_loc = k_loc | t_loc
+    p_loc = P[sl].copy()
+    if not v_loc.all():
+        ix = ndi.distance_transform_edt(~v_loc, return_distances=False, return_indices=True)
+        p_loc[~v_loc] = p_loc[tuple(ix[:, ~v_loc])]
+    n_loc, y_loc, x_loc = frame(p_loc, sigma=1.8)
+    patch = Patch(sl, (1, 1), p_loc, n_loc, y_loc, x_loc, k_loc, t_loc)
+    h_final = adjust_with_pins(patch, np.zeros(t_loc.shape, dtype=np.float64), pins)
+    support = support_full[sl]
+    drift = drift_full[sl]
+    distance = ndi.distance_transform_edt(~k_loc)
+    dy, dx = np.gradient(patch.surface(h_final), axis=(0, 1))
+    folded = (np.sum(np.cross(dy, dx) * patch.n, -1) <= 0) & t_loc
+    attention = (
+        0.43 * (1.0 - support)
+        + 0.32 * np.tanh(drift / 2)
+        + 0.25 * np.tanh(distance / 80)
+    )
+    attention[folded] = 1.0
+    attention[~t_loc] = 0.0
+    rim_fraction = float(rim_fracs[0]) if rim_fracs else 0.0
+    bias = float(np.median(biases)) if biases else 0.0
+    return Result(patch, h_final, attention, support, folded, bias, rim_fraction)
+
+
 def repair(points, known, target, evidence: Volume, *, pins=()) -> Result:
-    """High-level API. Only coordinates selected by known are inputs to inference."""
-    patch = prepare(points, known, target)
-    return solve(patch, sample(patch, evidence), pins=pins)
+    """High-level API. Handles enclosed holes, bracketed bridges, and open-edge extensions."""
+    if is_enclosed(known, target):
+        patch = prepare(points, known, target)
+        return solve(patch, sample(patch, evidence), pins=pins)
+    if overhang(known, target) <= 24:
+        patch = prepare_open(points, known, target)
+        return solve(patch, sample(patch, evidence), pins=pins)
+    return grow(points, known, target, evidence, pins=pins)

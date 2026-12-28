@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
 
-from .geometry import frame, grid_pitch
+from .geometry import frame, grid_pitch, unit
 
 
 def as_png(image):
@@ -39,10 +39,33 @@ def rasterize(p, valid, step=None):
 
 def texture(volume, points, valid, step=None):
     """Mean of three CT samples at -1, 0, +1 voxels and local contrast enhancement."""
+    if not valid.all():
+        ids = ndi.distance_transform_edt(
+            ~valid, return_distances=False, return_indices=True
+        )
+        points = points[tuple(ids)]
+    n_coarse = frame(points.astype("f4"), 1.5)[0].astype("f4")
     xyz, mask = rasterize(points, valid, step)
-    n = frame(xyz, 3.0)[0]
-    image = volume.stack(xyz, n, [-1, 0, 1], block=64).mean(-1)
-    image = ndi.gaussian_filter(image, 0.65)
+    zoom = (xyz.shape[0] / n_coarse.shape[0], xyz.shape[1] / n_coarse.shape[1], 1.0)
+    n = unit(ndi.zoom(n_coarse, zoom, order=1))
+    steps = np.array([-1.0, 0.0, 1.0], dtype=np.float32)
+    plans = [item for item in volume.plans(xyz, n, steps, block=64) if mask[item[0]].any()]
+    volume.prefetch(plans)
+    image = np.zeros(xyz.shape[:2], dtype=np.float32)
+    for sl, lo, hi in plans:
+        data = volume.region(lo, hi)
+        rel = (xyz[sl] - lo).astype("f4")
+        normal = n[sl].astype("f4")
+        coords = rel[..., None, :] + normal[..., None, :] * steps[:, None]
+        image[sl] = ndi.map_coordinates(
+            data,
+            np.moveaxis(coords, -1, 0),
+            order=1,
+            mode="nearest",
+            output=np.float32,
+        ).mean(-1)
+    del xyz, n
+    ndi.gaussian_filter(image, 0.65, output=image)
     out = image - 0.82 * ndi.gaussian_filter(image, 9.0)
     out[~mask] = np.nan
     return out

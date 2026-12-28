@@ -95,9 +95,12 @@ class Volume:
         )
         if chunk_bytes > 128 * 1024**2:
             raise ValueError("Chunks larger than 128 MiB are unsupported")
-        self.tile = lru_cache(maxsize=min(64, (320 * 1024**2) // chunk_bytes))(
+        self.tile = lru_cache(maxsize=max(4, min(64, (96 * 1024**2) // chunk_bytes)))(
             self._tile
         )
+
+    def clear(self):
+        self.tile.cache_clear()
 
     def _unpack(self, blob, expected):
         if self.compressor:
@@ -222,8 +225,9 @@ class Volume:
         return out
 
     def plans(self, p, n, steps, block=24, padding=0):
-        for i in range(0, p.shape[0], block):
-            for j in range(0, p.shape[1], block):
+        cols = list(range(0, p.shape[1], block))
+        for row_idx, i in enumerate(range(0, p.shape[0], block)):
+            for j in (cols if row_idx % 2 == 0 else reversed(cols)):
                 sl = np.s_[i : i + block, j : j + block]
                 ends = (
                     p[sl][..., None, :]
@@ -253,7 +257,7 @@ class Volume:
             list(pool.map(self._ensure, todo))
         return len(todo)
 
-    def stack(self, p, n, steps, *, offsets=None, block=24):
+    def stack(self, p, n, steps, *, offsets=None, block=24, mask=None, out_dtype=np.float32):
         steps = np.array(steps, dtype=np.float32)
         pad = (
             max((np.abs(x).max() for x in offsets), default=0)
@@ -261,22 +265,38 @@ class Volume:
             else 0
         )
         plans = list(self.plans(p, n, steps, block, pad))
+        if mask is not None:
+            plans = [item for item in plans if mask[item[0]].any()]
         self.prefetch(plans)
-        result = np.zeros((*p.shape[:2], len(steps)), dtype="f4")
+        dtype = np.dtype(out_dtype)
+        result = np.zeros((*p.shape[:2], len(steps)), dtype=dtype)
+        n_off = len(offsets) if offsets is not None else 1
         for sl, lo, hi in plans:
             data = self.region(lo, hi)
             rel = (p[sl] - lo).astype("f4")
             normal = n[sl].astype("f4")
+            acc = np.zeros((*rel.shape[:2], len(steps)), dtype="f4")
             for delta in offsets if offsets is not None else [None]:
                 center = rel + (delta[sl] if delta is not None else 0)
                 coords = center[..., None, :] + normal[..., None, :] * steps[:, None]
-                result[sl] += ndi.map_coordinates(
+                acc += ndi.map_coordinates(
                     data,
                     np.moveaxis(coords, -1, 0),
                     order=1,
                     mode="nearest",
                     output=np.float32,
                 )
-        if offsets is not None:
-            result /= len(offsets)
+            if n_off > 1:
+                acc /= n_off
+            if dtype == np.uint8:
+                if not np.isfinite(acc).all() or acc.min() < 0 or acc.max() > 255:
+                    raise ValueError("Expected surface scores from 0 to 255")
+                tile = np.rint(acc).astype("u1")
+                if mask is not None:
+                    tile[~mask[sl]] = 0
+                result[sl] = tile
+            else:
+                if mask is not None:
+                    acc[~mask[sl]] = 0
+                result[sl] = acc
         return result

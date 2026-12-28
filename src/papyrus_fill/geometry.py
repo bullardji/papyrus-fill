@@ -209,6 +209,147 @@ def prepare(points, known, target):
     return Patch(sl, s, p, n, y, x, k, t)
 
 
+def is_enclosed(known, target):
+    """True when target has a complete two-cell known rim inside the grid."""
+    known, target = np.asarray(known, bool), np.asarray(target, bool)
+    r, c = np.nonzero(target)
+    if (
+        not len(r)
+        or r.min() < 2
+        or c.min() < 2
+        or r.max() >= len(target) - 2
+        or c.max() >= target.shape[1] - 2
+    ):
+        return False
+    return not (ndi.binary_dilation(target, iterations=2) & ~(known | target)).any()
+
+
+def overhang(known, target):
+    """Maximum cells target extends outside known's bounding box on any side."""
+    kr, kc = np.nonzero(known)
+    tr, tc = np.nonzero(target)
+    if not len(kr) or not len(tr):
+        return 0
+    return int(
+        max(
+            0,
+            kr.min() - tr.min(),
+            tr.max() - kr.max(),
+            kc.min() - tc.min(),
+            tc.max() - kc.max(),
+        )
+    )
+
+
+def natural_plate(p, fixed, free, reg=1e-10):
+    """Minimize discrete bending energy on (fixed | free) with natural free BCs.
+
+    Only second-difference stencils fully inside valid = fixed | free enter the
+    system, so open boundaries extrapolate smoothly along the local tangent
+    while enclosed holes reproduce the clamped biharmonic plate.
+    """
+    valid = fixed | free
+    h, w = valid.shape
+    r, c = np.nonzero(free)
+    n_free = len(r)
+    if n_free == 0:
+        return p.copy()
+    idx = np.full((h, w), -1, dtype=np.int32)
+    idx[free] = np.arange(n_free, dtype=np.int32)
+    rows, cols, vals, rhs_list = [], [], [], []
+    row_off = 0
+
+    def add_stencil(offsets, weights):
+        nonlocal row_off
+        rmin = max(0, max(-dr for dr, _ in offsets))
+        rmax = min(h, h - max(dr for dr, _ in offsets))
+        cmin = max(0, max(-dc for _, dc in offsets))
+        cmax = min(w, w - max(dc for _, dc in offsets))
+        if rmax <= rmin or cmax <= cmin:
+            return
+        ok = np.ones((rmax - rmin, cmax - cmin), dtype=bool)
+        touches = np.zeros_like(ok)
+        for dr, dc in offsets:
+            sl = np.s_[rmin + dr : rmax + dr, cmin + dc : cmax + dc]
+            ok &= valid[sl]
+            touches |= free[sl]
+        rr, cc = np.nonzero(ok & touches)
+        if not len(rr):
+            return
+        rr += rmin
+        cc += cmin
+        m = len(rr)
+        sid = np.arange(row_off, row_off + m, dtype=np.int32)
+        b_fix = np.zeros((m, p.shape[-1]), dtype=np.float64)
+        for (dr, dc), wt in zip(offsets, weights):
+            j = idx[rr + dr, cc + dc]
+            is_free = j >= 0
+            if is_free.any():
+                rows.append(sid[is_free])
+                cols.append(j[is_free])
+                vals.append(np.full(int(is_free.sum()), wt, dtype=np.float64))
+            if (~is_free).any():
+                b_fix[~is_free] -= wt * p[rr[~is_free] + dr, cc[~is_free] + dc]
+        rhs_list.append(b_fix)
+        row_off += m
+
+    add_stencil([(-1, 0), (0, 0), (1, 0)], [1.0, -2.0, 1.0])
+    add_stencil([(0, -1), (0, 0), (0, 1)], [1.0, -2.0, 1.0])
+    s2 = np.sqrt(2.0)
+    add_stencil([(0, 0), (1, 0), (0, 1), (1, 1)], [s2, -s2, -s2, s2])
+    if reg > 0:
+        sr = np.sqrt(reg)
+        add_stencil([(0, 0), (1, 0)], [sr, -sr])
+        add_stencil([(0, 0), (0, 1)], [sr, -sr])
+    B = sparse.csc_matrix(
+        (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
+        shape=(row_off, n_free),
+    )
+    sol = splu((B.T @ B).tocsc(), permc_spec="MMD_AT_PLUS_A").solve(
+        B.T @ np.vstack(rhs_list)
+    )
+    out = p.copy()
+    out[free] = sol
+    return out
+
+
+def prepare_open(points, known, target, collar=12):
+    """Build a natural-plate reference on a local collar + arbitrary target mask."""
+    known, target = np.asarray(known, bool), np.asarray(target, bool)
+    if not np.issubdtype(points.dtype, np.floating):
+        raise ValueError("Use floating-point XYZ")
+    if points.shape != (*known.shape, 3) or target.shape != known.shape:
+        raise ValueError("Expected a [rows, columns, 3] mesh and two aligned masks")
+    if not target.any() or (target & known).any():
+        raise ValueError("Select a nonempty gap disjoint from the anchors")
+    if not known.any() or not np.isfinite(points[known]).all():
+        raise ValueError("Anchor coordinates must be finite")
+    r, c = np.nonzero(target)
+    if (np.ptp(r) + 1) * (np.ptp(c) + 1) > 180000:
+        raise ValueError(
+            "Select a nonempty local repair up to 180,000 grid positions including its bounding box"
+        )
+    col_mask = known & (ndi.distance_transform_edt(~target) <= collar)
+    if not col_mask.any():
+        col_mask = known
+    local_valid = col_mask | target
+    rr, cc = np.nonzero(local_valid)
+    sl = np.s_[
+        max(0, int(rr.min()) - 2) : min(known.shape[0], int(rr.max()) + 3),
+        max(0, int(cc.min()) - 2) : min(known.shape[1], int(cc.max()) + 3),
+    ]
+    k, t = col_mask[sl], target[sl]
+    p = natural_plate(np.where(k[..., None], points[sl], 0.0).astype(np.float64), k, t)
+    valid = k | t
+    if not valid.all():
+        ix = ndi.distance_transform_edt(~valid, return_distances=False, return_indices=True)
+        p[~valid] = p[tuple(ix[:, ~valid])]
+    n, y, x = frame(p)
+    if not np.isfinite(p).all() or (np.linalg.norm(n[t], axis=-1) < 0.999).any():
+        raise ValueError("Degenerate surface frame. Check the target region and anchors")
+    return Patch(sl, (1, 1), p, n, y, x, k, t)
+
+
 def adjust_with_pins(patch, h, pins):
     """Add a screened thin-plate displacement with exact, local depth pins.
 
@@ -236,5 +377,10 @@ def adjust_with_pins(patch, h, pins):
         fixed[row, col] = True
     free = patch.target & ~fixed
     if free.any():
-        delta[free] = plate(delta[..., None], free, screen=14.0**-4)[:, 0]
+        if is_enclosed(patch.known | fixed, free):
+            delta[free] = plate(delta[..., None], free, screen=14.0**-4)[:, 0]
+        else:
+            delta = natural_plate(delta[..., None], patch.known | fixed, free, reg=14.0**-4)[
+                ..., 0
+            ]
     return h + delta

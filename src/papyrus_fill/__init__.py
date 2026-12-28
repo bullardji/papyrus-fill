@@ -1,3 +1,3 @@
-"""Constrained surface completion for the Vesuvius Challenge."""
+"""Constrained surface completion and open-boundary growth for the Vesuvius Challenge."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

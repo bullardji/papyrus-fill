@@ -1,34 +1,42 @@
 # Papyrus Fill
 
-CPU-only surface completion and offline depth review for enclosed gaps in registered Vesuvius Challenge (`VC3D`) `tifxyz` meshes.
+Fast, low-RAM (`< 290 MB` peak RSS), CPU-only **enclosed-gap completion**, **open-boundary sheet extension**, and **offline depth review** for registered Vesuvius Challenge (`VC3D`) `tifxyz` meshes.
 
 ![Offline review interface on a real 616-vertex PHerc1447 enclosed gap](docs/review-ui.png)
 
 ## Why this exists
 
-Scroll annotators frequently encounter enclosed holes in registered `tifxyz` meshes where tracing stopped across folds, voids, or blurred regions. Existing options either require a GPU and a multi-view neural ensemble (`SurfNet` / `RectoLocalScrollSolvers`), take tens to hundreds of seconds on CPU (`GrowPatch`, `VC3D` Ceres inpainting), or export an uninspected mesh without telling the annotator where the fill is uncertain.
+Scroll unwrappers constantly need to (1) bridge enclosed holes in registered `tifxyz` meshes and (2) extend open sheet edges outward across folds, tears, and blurred scans. Existing tools either require a GPU and a multi-view neural ensemble (`SurfNet` / `RectoLocalScrollSolvers`), take `25–85 s` per patch (`GrowPatch` / `vc_grow_seg_from_seed`, `VC3D` Ceres inpainting), or collapse when extending from a one-sided strip (`SurfNet S5` drops to `33.7` on open extensions).
 
-**Papyrus Fill** solves an enclosed gap directly on CPU in a few seconds using the public M7 surface prediction volume, never modifies the input `tifxyz` folder, and writes a self-contained offline review page (`review.html`) where an annotator can inspect flattened CT fibers, normal cross-sections, and an axial XY slice, place exact depth pins, and re-solve locally while keeping all known vertices bit-identical.
+**Papyrus Fill (`v0.2.0`)** uses one unified ridge-gradient mechanism on CPU alone to solve **enclosed holes (`ring`), multi-sided bridges (`between`, `patches`), and open-boundary extensions (`side` up to `320×320` / `15.2 mm`)** in **~2.6 s median** using **`< 290 MB` peak RSS**. It never modifies the input `tifxyz` folder and writes a self-contained offline review page (`review.html`) where an annotator can inspect flattened CT fibers, normal cross-sections, and an axial XY slice, place exact local depth pins, and re-solve deterministically while keeping all known vertices bit-identical.
 
-### Summary of results
+### Headline results (`v0.2.0`)
 
-- **Locked PHerc0139 benchmark (`n = 28`, [RectoLocalScrollSolvers](https://github.com/nestorvfx/RectoLocalScrollSolvers) fill cases):**
-  - **CPU-only `Papyrus Fill`:** **92.21** normal-error score, **2.50%** half-spacing error (lowest of any published method), **0** cases >10% error, **4.0 s** median runtime (cached M7 chunks). Beats published `GrowPatch` (**84.24**, 73.0 s, **+7.97 pts**, 27 wins / 1 loss), `SurfNet S5` (**86.54**, 85.1 s GPU), and `Recto Local` (**86.47**, 23.4 s GPU), and matches the strongest published GPU ensemble `GrowPatch + SurfNet TTA` (**92.49**, 28.2 s GPU, -0.28 pts, 95% CI [-2.82, +2.05]).
-  - **Secondary GPU test (`Papyrus Fill` + 1 unperturbed pass of base `SurfNet`, no per-case picking):** **93.40** for the 50/50 blend (**2.21%** half-spacing, **28/0** over `GrowPatch`, beating every published method) and **93.02** for the raw 1-pass correction.
-- **PHerc0211 weak-M7 test (`n = 2`):**
-  - CPU-only `Papyrus Fill` scores **82.85**, behind plain plate interpolation (**91.34**) when M7 ridges are sparse, though far ahead of `GrowPatch` (**11.96**) and `GrowPatch + SurfNet TTA` (**38.19**).
-  - Initializing 1 unperturbed pass of base `SurfNet` from `Papyrus Fill` eliminates that collapse: **97.92** (`0.00%` half-spacing) for raw 1-pass correction and **93.36** (`0.00%` half-spacing) for the 50/50 blend.
-- **Real irregular gap outlines transferred across three scrolls (`PHerc0139`, `PHerc0211`, `PHerc1447`, `n = 30`):**
-  - **92.34** overall (`2.08%` half-spacing, **0.91 s** median CPU) vs **87.59** for plate interpolation (`22/8` wins) and **69.45** for `VC3D` Ceres geometry inpainting (`29/1` wins, **27× faster**, `8.8×` lower half-spacing rate).
-- **Review prioritization and safety holds:**
-  - The top 10% highest-attention cells concentrate **10.3×** more errors than the remaining 90% on PHerc0139 (`15.93%` vs `1.55%`) and **4.1×** more across the 3-scroll irregular outlines (`13.0%` vs `3.2%`).
-  - Automatic holds block mesh export (while still writing `review.html`) when rim ridge support is <15%, >70% of cells have weak support, local normals fold, or depth hits the ±117 voxel search cap.
+- **Full 80-case `PHerc0139` benchmark (`fill` + `extend` + `context`, [RectoLocalScrollSolvers](https://github.com/nestorvfx/RectoLocalScrollSolvers) `54435f43`, unmodified upstream metric):**
+  - **#1 overall on CPU alone: `90.17` score** (`3.52%` half-spacing error, `4/80` cases >10% error, **`2.59 s` median CPU**, **`< 288 MB` peak RSS**).
+  - Statistically beats **every published CPU and GPU baseline** (95% paired cluster bootstrap CI over 12 site clusters):
+    - vs `GrowPatch` (`G`, `83.57`, `82.9 s`): **`+6.60 pts`** (`[+3.58, +9.67]`, **`66W / 13L`**, **32× faster**, **4.75× fewer** >10% failures).
+    - vs best published GPU ensembles `GF4Cmedx1TK` (`87.47`) & `GF4CmedK` (`87.47`): **`+2.70 pts`** (`[+0.11, +5.09]` and `[+0.60, +4.46]`, zero GPU).
+    - vs `GF4Cmedx1T` (`85.25`, `25.7 s` GPU): **`+4.92 pts`** (`[+1.76, +8.49]`, `54W / 26L`).
+    - vs `Recto Local` (`RF`, `80.02`, `24.5 s` GPU): **`+10.15 pts`**.
+    - vs `SurfNet S5` (`54.13`, `68.2 s` GPU): **`+36.04 pts`** (`71W / 9L`, **26× faster**).
+  - **By task on `PHerc0139`:**
+    - `fill` (`n = 28`): **`92.21`** (`2.35 s` CPU) — ties best published GPU `GF4Cmedx1T` (`92.49`), beats `GrowPatch` (`84.24`, `27W/1L`); pairing with 1 unperturbed pass of base `SurfNet` reaches **`93.40`** (50/50 blend) and **`93.02`** (raw).
+    - `extend` (`n = 28`): **`87.58`** (`2.63 s` CPU) — **#1**, beating `GF4CmedK` (`82.70`, `+4.87 pts`), `GrowPatch` (`81.82`, `81.2 s`, `+5.76 pts`, **31× faster**), `RF` (`71.30`), and `SurfNet S5` (`33.73`).
+    - `context` (`n = 24`): **`90.82`** (`2.70 s` CPU; **`90.44`** on the 19 exact non-`patches` cases, **0** failures >10%) — **#1**, beating `GF4Cmedx1TK` (`88.22`), `GrowPatch` (`84.82`, `84.6 s`), and `SurfNet S5` (`40.11`).
+- **Weak-M7 `PHerc0211` (`n = 5`: 2 `fill`, 2 `extend`, 1 `context`):**
+  - CPU-only `Papyrus Fill` scores **`54.68`** (`0.82 s` median), beating `GrowPatch` (`20.44`, **5/5 wins**), all `GrowPatch + SurfNet` variants (`35.6–38.0`), and thin-plate `E` (`53.29`), while trailing raw-CT GPU models (`RF` `79.04`, `S5` `68.15`) where M7 is sparse. On the 2 `fill` cases, initializing 1 unperturbed pass of base `SurfNet` from `Papyrus Fill` eliminates the GrowPatch collapse, reaching **`97.92`** raw / **`93.36`** blend (`0.00%` half-spacing).
+- **Real irregular gap outlines across three scrolls (`PHerc0139`, `PHerc0211`, `PHerc1447`, `n = 30`):**
+  - **`92.34`** overall (`2.08%` half-spacing, **`0.91 s` median CPU**) vs `87.59` for plate (`22W/8L`) and `69.45` (`18.29%` half-spacing, `24.7 s` median) for `VC3D` Ceres inpainting (`29W/1L`, **27× faster**).
+- **Review prioritization & memory efficiency:**
+  - Top 10% highest-attention cells concentrate **4.5×** more errors across all 80 `PHerc0139` cases (`14.06%` vs `3.15%`; **10.3×** on `fill`) and **4.1×** more across the 3-scroll irregular outlines (`13.0%` vs `3.2%`).
+  - Peak RSS (`VmHWM`) is **`287.6 MB`** on a `250×250` enclosed hole + flattened CT views (cut **2.6×** from `751 MB` in `v0.1.0`) and **`277.9 MB`** on a `320×320` (`102,400`-cell) open-boundary extension (`12.4 s` CPU).
 
-![Benchmark summary across PHerc0139 and 3-scroll real gap outlines](docs/benchmark-summary.png)
+![Full 80-case PHerc0139 benchmark and 3-scroll irregular outlines](docs/benchmark-summary.png)
 
 ## Quickstart
 
-Requires Python 3.11+ and CPU only. No GPU, credentials, or external viewer server are needed.
+Requires Python 3.11+ and CPU only. No GPU, credentials, or local server are needed.
 
 ```bash
 pip install -e .
@@ -44,35 +52,33 @@ papyrus-fill demo --ct --out demo-run
 
 Open `demo-run/review.html` directly in any browser (works completely offline; no network requests are made).
 
-### Repair an enclosed gap in a local `tifxyz` mesh
+### Fill an enclosed hole or extend an open sheet edge in a `tifxyz` mesh
 
-1. List enclosed gaps and verify two-cell rim eligibility:
+1. List enclosed gaps and check two-cell rim eligibility:
 
 ```bash
 papyrus-fill holes path/to/mesh.tifxyz
 ```
 
-2. Propose a repair and generate an offline review bundle (optionally adding `--ct` for flattened CT fibers, raw CT normal sections, and an axial XY slice):
+2. Propose an enclosed repair (`--hole`) or open-boundary extension (`--mask`) with optional raw CT review panels (`--ct`):
 
 ```bash
+# Enclosed hole
 papyrus-fill repair path/to/mesh.tifxyz \
-  --m7 PHerc1447 \
-  --hole 1 \
-  --ct PHerc1447 \
-  --out run-1
+  --m7 PHerc1447 --hole 1 --ct PHerc1447 --out run-1
+
+# Open-boundary extension or custom region (single-channel mask on the mesh grid)
+papyrus-fill repair path/to/mesh.tifxyz \
+  --m7 PHerc0139 --mask extend_mask.png --ct PHerc0139 --out run-ext
 ```
 
-`--m7` and `--ct` accept either a built-in public scan name (`PHerc0139`, `PHerc0211`, `PHerc1447`) or a local/anonymous-HTTPS level-0 Zarr v2 array path (for example `/data/m7.zarr/0`). Custom regions can be selected with `--mask mask.png` (add `--replace` only when intentionally redrawing existing vertices).
+`--m7` and `--ct` accept either a built-in public scan name (`PHerc0139`, `PHerc0211`, `PHerc1447`) or a local/anonymous-HTTPS level-0 Zarr v2 array path (e.g. `/data/m7.zarr/0`). Add `--replace` only when intentionally redrawing existing vertices.
 
-3. Inspect `run-1/review.html`. Click any location on the priority map or flattened CT view, verify both normal cross-sections, click a section to drop depth pins where needed, export `pins.json`, and re-solve locally into a new output folder:
+3. Inspect `run-1/review.html`, click a normal cross-section to drop depth pins where needed, export `pins.json`, and re-solve locally into a new output folder:
 
 ```bash
 papyrus-fill repair path/to/mesh.tifxyz \
-  --m7 PHerc1447 \
-  --hole 1 \
-  --ct PHerc1447 \
-  --pins pins.json \
-  --out run-2
+  --m7 PHerc1447 --hole 1 --ct PHerc1447 --pins pins.json --out run-2
 ```
 
 Every run writes to a fresh output directory (`draft.tifxyz`, `review.html`, `report.json`) and asserts bit-identical preservation of all anchor vertices outside the selected mask. If an automatic hold triggers, exit status is `3` and no mesh is written unless `--export-flagged` is passed explicitly.
@@ -86,7 +92,7 @@ from papyrus_fill.solver import repair
 from papyrus_fill.volume import Volume
 
 mesh = Mesh.read("path/to/mesh.tifxyz")
-target = select(mesh.valid, hole=1)
+target = select(mesh.valid, hole=1)  # or any connected open-boundary boolean mask
 known = mesh.valid & ~target
 result = repair(mesh.points, known, target, Volume(m7_url("PHerc1447"), "~/.cache/papyrus-fill"))
 if not result.export_issues():
@@ -95,146 +101,108 @@ if not result.export_issues():
 
 ## Method
 
-The entire package is 1,450 lines of Python plus a 324-line self-contained HTML reviewer (`src/papyrus_fill/`):
+The entire library is ~1,800 lines of flat Python plus a 324-line self-contained offline HTML reviewer (`src/papyrus_fill/`):
 
-1. **Clamped biharmonic plate (`geometry.py`):** Solves the exact 13-point biharmonic stencil over unknown cells with the two-cell rim held fixed, ignoring any coordinates under the target mask. Coarse meshes (>5 voxels/cell) are subdivided by integer factors so every original mesh vertex sits on an exact sub-lattice node.
-2. **Normal-ray ridge linking (`solver.py`):** Samples 4-point tangent-averaged M7 profiles along `±120` voxels of each plate normal, detects sub-voxel Gaussian-smoothed local maxima, and matches mutually nearest ridges between adjacent grid rays (within 11 voxels).
-3. **Coarse-to-fine gradient integration (`solver.py`):** Factors the 4-neighbor Dirichlet graph Laplacian once (`splu`) and iteratively integrates confidence-weighted ridge slopes across decreasing capture bands (`40 → 5` voxels), adding a weak local ridge anchor on the final pass.
-4. **Local pin correction & triage (`geometry.py`, `solver.py`):** Optional human depth pins are applied via a screened thin-plate displacement (`screen = 14^-4`) that enforces exact pinned depths while keeping changes local. Attention priority combines weak ridge support, coarse-to-fine drift, and distance from the rim.
+1. **Natural bending-energy initialization (`geometry.py`):** Minimizes discrete squared second differences (`u_rr`, `u_cc`, `√2 u_rc`) over stencils inside `known | target` (`natural_plate`), reproducing the exact clamped biharmonic plate on enclosed holes and extrapolating smoothly along the local tangent with zero overshoot on open edges.
+2. **Low-RAM streaming M7 ridge linking (`volume.py`, `solver.py`):** Samples 4-point tangent-averaged M7 profiles along normal rays using serpentine block order, a `96 MB` tile LRU cache, and tile-accumulated direct `uint8` output; detects sub-voxel local maxima strip-by-strip in-place (`32` rows at a time, zero `np.roll` copies) and links mutually nearest ridges between adjacent grid rays.
+3. **Unified mixed Dirichlet/Neumann Poisson integration (`solver.py`):** `MixedPoisson` enforces `h = 0` on edges touching fixed anchors and natural zero-flux (Neumann) boundaries on open outer edges, integrating confidence-weighted ridge slopes coarse-to-fine.
+   - Enclosed holes and bracketed open bridges (`overhang ≤ 24` cells: `ring`, `between`, `patches`) solve in one global pass (`±120` vx).
+   - Long open-boundary cantilevers (`overhang > 24` cells: `side` extensions up to `320×320`) advance by receding-horizon marching (solve a `24`-cell lookahead front along `±48` vx, commit the smooth inner `8` cells, re-center the normal frame on the curved sheet, and march outward).
+4. **Local pin correction & triage (`geometry.py`, `solver.py`):** Human depth pins apply an exact screened thin-plate displacement (`screen = 14^-4`) without disturbing anchor vertices.
 
 ## Benchmarks
 
-Evaluation rules, metrics, and frozen source hashes are recorded in [benchmark/protocol.md](benchmark/protocol.md) and [benchmark/frozen.sha256](benchmark/frozen.sha256). Scoring uses the unmodified upstream point-to-triangle normal-error metric from `RectoLocalScrollSolvers` (`54435f43`). Full per-case outputs are included in [docs/results/results.json](docs/results/results.json), [docs/results/cases.csv](docs/results/cases.csv), and [docs/results/outlines_results.json](docs/results/outlines_results.json).
+Frozen hashes for `v0.1.0` (`fill`-only) and `v0.2.0` (`fill` + `extend` + `context` + RAM cuts) are recorded in [benchmark/frozen.sha256](benchmark/frozen.sha256), [benchmark/frozen_v02.sha256](benchmark/frozen_v02.sha256), and [benchmark/protocol.md](benchmark/protocol.md). All machine-readable per-case results are committed in [docs/results/](docs/results/).
 
-### 1. Locked PHerc0139 fill benchmark (`n = 28`, 12 site clusters)
+### 1. Full 80-case `PHerc0139` benchmark (`fill` + `extend` + `context`)
 
-| Method | Compute | Score (0–100) | Half-spacing err | Cases >10% err | Median s | Paired Δ vs Papyrus [95% cluster CI] |
-|---|---|---:|---:|---:|---:|---|
-| **Papyrus + 1-pass SurfNet (50/50 blend)** | CPU + GPU | **93.40** | **2.21%** | **0** | 42.7* | +1.19 [+0.23, +2.27] (19W / 9L) |
-| Papyrus → 1-pass SurfNet (raw) | CPU + GPU | 93.02 | 2.76% | 0 | 42.7* | +0.81 |
-| `GF4Cmedx1T` (published GrowPatch + SurfNet TTA) | CPU + GPU | 92.49 | 2.67% | 0 | 28.2 | +0.28 [-2.05, +2.82] (15W / 13L) |
-| **Papyrus Fill (CPU only)** | **CPU** | **92.21** | **2.50%** | **0** | **4.0** | — (export score with 2 holds = 0: 86.28) |
-| `GF4Cmed` (published GrowPatch + SurfNet) | CPU + GPU | 90.85 | 3.88% | 2 | 22.2 | -1.36 [-4.12, +1.62] (14W / 14L) |
-| `S5` (published SurfNet alone) | GPU | 86.54 | 8.94% | 11 | 85.1 | -5.67 [-8.90, -1.21] (9W / 19L) |
-| `RF` (published Recto Local Solver) | GPU | 86.47 | 4.28% | 4 | 23.4 | -5.74 [-9.16, -2.41] (3W / 25L) |
-| `G` (published GrowPatch) | CPU | 84.24 | 5.67% | 6 | 73.0 | -7.97 [-12.83, -4.00] (1W / 27L) |
-| `RFS` (published Recto + SurfNet) | GPU | 83.52 | 4.98% | 4 | 32.8 | -8.69 [-12.40, -4.89] (3W / 25L) |
-| Plate initializer (ours) | CPU | 49.23 | 40.31% | 23 | 0.16 | -42.98 [-49.92, -34.32] (0W / 28L) |
-| `E` (published thin-plate) | CPU | 48.59 | 41.04% | 23 | — | -43.62 [-50.44, -34.96] (0W / 28L) |
+| Method | Compute | **ALL 80** | `fill` (28) | `extend` (28) | `context` (24)* | Half-sp err | Fails >10% | Median s | Paired Δ on ALL 80 [95% CI] |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| **`Papyrus Fill v0.2`** | **CPU (<288 MB)** | **90.17** | **92.21** | **87.58** | **90.82** | **3.52%** | **4** | **2.59 s** | — |
+| `GF4Cmedx1TK` (pub.) | CPU + GPU | 87.47 | 92.42 | 81.89 | 88.22 | 5.27% | 13 | — | -2.70 [-5.09, -0.11] (50W/30L) |
+| `GF4CmedK` (pub.) | CPU + GPU | 87.47 | 92.18 | 82.70 | 87.53 | 5.26% | 9 | — | -2.70 [-4.46, -0.60] (51W/29L) |
+| `GF4Cmedx1T` (pub.) | CPU + GPU | 85.25 | 92.49 | 76.25 | 87.30 | 7.23% | 19 | 25.70 s | -4.92 [-8.49, -1.76] (54W/26L) |
+| `G` (`GrowPatch`, pub.) | CPU | 83.57 | 84.24 | 81.82 | 84.82 | 6.35% | 19 | 82.90 s | -6.60 [-9.67, -3.58] (66W/13L) |
+| `GF4Cmed` (pub.) | CPU + GPU | 81.30 | 90.85 | 72.03 | 80.96 | 10.03% | 30 | 15.85 s | -8.87 [-11.49, -6.32] (58W/22L) |
+| `RF` (`Recto Local`, pub.) | GPU | 80.02 | 86.47 | 71.30 | 82.67 | 9.64% | 29 | 24.45 s | -10.15 |
+| `RFS` (`Recto+Surf`, pub.) | GPU | 78.33 | 83.52 | 71.00 | 80.83 | 9.94% | 28 | 32.15 s | -11.84 |
+| `S5` (`SurfNet`, pub.) | GPU | 54.13 | 86.54 | 33.73 | 40.11 | 40.65% | 59 | 68.20 s | -36.04 [-41.12, -31.09] (71W/9L) |
+| `E` (thin-plate, pub.) | CPU | 31.18 | 48.59 | 24.39 | 18.79 | 61.07% | 75 | — | -58.99 [-63.47, -54.56] (80W/0L) |
 
-*\*Secondary `refine.py` wall-clock time includes on-demand remote CT chunk downloads (min `2.1 s`, p25 `14.4 s`, median `42.7 s`, max `338.1 s`). `Papyrus Fill` CPU timings use cached M7 chunks per `protocol.md`.*
+*\*Note on the 5 `patches` cases inside `context`: the upstream `scores.jsonl` did not record the per-disk RNG state, so our 5 `patches` fixtures use a fixed deterministic seed (`261228 + idx`) on the exact upstream origins and 30% band density. Excluding those 5 cases (`n = 19` bit-exact non-`patches` `context` cases), `Papyrus Fill v0.2` still leads at **`90.44`** (`0` failures >10%) vs `GF4Cmedx1TK` (`89.61`), `GF4CmedK` (`89.19`), and `GrowPatch` (`87.26`).*
 
-**By hole size on PHerc0139 (normal-error score):**
+### 2. Optional secondary GPU blend on `fill` (`PHerc0139` `n = 28`, `PHerc0211` `n = 2`)
 
-| Hole size (cells) | n | Plate | `VC3D` Ceres† | `G` GrowPatch | `S5` SurfNet | `GF4Cmedx1T` | **Papyrus (CPU)** | **Blend (50/50)** |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 40×40 (1,600) | 3 | 83.69 | 70.57 (11.7 s) | 79.61 | 95.74 | 96.22 | 94.11 (0.5 s) | 95.43 |
-| 80×80 (6,400) | 9 | 67.04 | 48.21 (132.0 s) | 83.17 | 96.09 | 95.83 | 94.70 (1.5 s) | 95.99 |
-| 160×160 (25,600) | 9 | 35.54 | — | 84.72 | 85.20 | 90.84 | 90.20 (4.6 s) | **91.54** |
-| 250×250 (62,500) | 7 | 29.15 | — | 86.98 | 72.04 | 88.70 | **90.77** (11.0 s) | **91.61** |
+Passing `Papyrus Fill`'s CPU draft to a single unperturbed pass of base `SurfNet` (`benchmark/refine.py`, no per-case picking):
 
-*†`VC3D` Ceres inpainting (`InpaintSurface.cpp` at upstream defaults) was timed on all 12 PHerc0139 cases ≤80×80 (`53.80` score vs `94.55` for Papyrus Fill; `116.9 s` vs `1.3 s` median) and both PHerc0211 cases (`69.93` vs `82.85`, `16.6 s` vs `0.5 s`). Larger 160×160 and 250×250 Ceres solves were omitted after 80×80 exceeded 2 minutes per hole.*
+| Method | `PHerc0139` fill (28) | `PHerc0139` half-sp | `PHerc0211` fill (2) | `PHerc0211` half-sp |
+|---|---:|---:|---:|---:|
+| **Papyrus + 1-pass SurfNet (50/50 blend)** | **93.40** (28W/0L vs `G`) | **2.21%** | **93.36** | **0.00%** |
+| **Papyrus → 1-pass SurfNet (raw)** | **93.02** | 2.76% | **97.92** | **0.00%** |
+| `GF4Cmedx1T` (published GrowPatch + SurfNet TTA) | 92.49 | 2.67% | 38.19 | 53.42% |
+| **Papyrus Fill (CPU only)** | **92.21** (`2.35 s` med) | 2.50% | 82.85 (`0.24 s` med) | 3.67% |
+| `G` (published GrowPatch) | 84.24 (`73.0 s` med) | 5.67% | 11.96 (`11.3 s` med) | 87.05% |
 
-Two of the seven 250×250 PHerc0139 drafts (`0139_w058__02_fill_ring_k64_s250__L1`: score 84.57, max offset 145.2 vx; `0139_w059__02_fill_ring_k64_s250__L2`: score 81.43, max offset 135.4 vx) hit the ±117 voxel depth-limit safeguard and were held for review.
-
-### 2. PHerc0211 weak-M7 benchmark (`n = 2`)
-
-| Method | Score (0–100) | Half-spacing err | `4_hole_2.3mm` | `5_hole_1.8mm` | Median s |
-|---|---:|---:|---:|---:|---:|
-| `RF` (published Recto Local) | 98.73 | 0.09% | 97.83 | 99.63 | 4.3 |
-| **Papyrus → 1-pass SurfNet (raw)** | **97.92** | **0.00%** | **98.04** | **97.81** | 5.6 |
-| `S5` (published SurfNet) | 97.76 | 0.04% | 97.76 | 97.76 | 19.3 |
-| **Papyrus + 1-pass SurfNet (50/50 blend)** | **93.36** | **0.00%** | **91.58** | **95.13** | 5.6 |
-| Plate initializer (ours) | 91.34 | 0.69% | 87.13 | 95.55 | 0.01 |
-| **Papyrus Fill (CPU only)** | **82.85** | **3.67%** | **76.30** | **89.40** | **0.52** |
-| `VC3D` Ceres inpaint (CPU) | 69.93 | 16.46% | 48.98 | 90.88 | 16.6 |
-| `GF4Cmedx1T` (published GrowPatch + SurfNet) | 38.19 | 53.42% | 36.58 | 39.80 | — |
-| `G` (published GrowPatch) | 11.96 | 87.05% | 10.34 | 13.57 | 11.3 |
+On all 5 `PHerc0211` cases (`2 fill + 2 extend + 1 context`), CPU-only `Papyrus Fill` averages **`54.68`** (`0.82 s` median) vs `20.44` for `GrowPatch` (`5/5` wins: `extend` `4.93` vs `0.78`, `32.82` vs `9.67`; `context` `69.93` vs `67.84`; `fill` `76.30` vs `10.34`, `89.40` vs `13.57`), while trailing raw-CT GPU methods (`RF` `79.04`, `S5` `68.15`) on the sparse-M7 scroll.
 
 ### 3. Real irregular gap outlines across three scrolls (`n = 30`)
 
-Ten actual enclosed gap outlines from PHerc1447 meshes ([benchmark/natural.json](benchmark/natural.json)) were transferred onto intact regions of `PHerc0139`, `PHerc0211` (strictly disjoint from the 5 published evaluation windows), and `PHerc1447` (`benchmark/irregular.py`):
+Ten actual enclosed gap outlines from PHerc1447 meshes ([benchmark/natural.json](benchmark/natural.json)) transferred onto intact regions of `PHerc0139`, `PHerc0211` (disjoint from the 5 published windows), and `PHerc1447` (`benchmark/irregular.py`):
 
-| Scroll (`n = 10` each) | Papyrus Fill (CPU) | Plate init (CPU) | `VC3D` Ceres (CPU) | Papyrus half-spacing | Papyrus median s | `VC3D` median s | Top-10% vs rest bad rate |
+| Scroll (`n = 10` each) | Papyrus Fill (CPU) | Plate init (CPU) | `VC3D` Ceres (CPU) | Papyrus half-sp | Papyrus median s | `VC3D` median s | Top-10% vs rest bad |
 |---|---:|---:|---:|---:|---:|---:|---|
 | `PHerc0139` | **95.88** | 89.33 | 72.38 | 0.93% | 1.08 s | 40.61 s | 4.1% vs 0.3% |
 | `PHerc0211` | **93.28** | 88.31 | 74.11 | 0.90% | 0.71 s | 17.14 s | 4.3% vs 0.6% |
 | `PHerc1447` | **87.88** | 85.13 | 61.87 | 4.42% | 0.82 s | 32.85 s | 25.5% vs 7.0% |
 | **All 30 cases** | **92.34** | **87.59** | **69.45** | **2.08%** | **0.91 s** | **24.68 s** | **13.0% vs 3.2%** |
 
-`Papyrus Fill` beat `VC3D` Ceres on **29 of 30** cases and plate interpolation on **22 of 30** cases, triggering 1 export hold (`PHerc1447_outline_04`, weak support >70%).
+On the primary `PHerc0139` ≤80×80 holes (`n = 12`), `Papyrus Fill` also beat `VC3D` Ceres `94.55` (`1.3 s`) vs `53.80` (`116.9 s`).
 
 ### 4. Development ablation: PufferLib RL pilot vs CPU ridge solver (`n = 18`)
 
-Prior to freezing `papyrus-fill`, we trained a native PufferLib RL ridge-following policy on held-out Scroll 1 and multi-scroll CT patches and evaluated it on 18 separate development holes (`PHerc0139` windings `w031` and `w037`, sizes 80/160/250, excluded from the locked comparison set):
-
-| Development method (`n = 18`) | Mean score (0–100) | Half-spacing err |
-|---|---:|---:|
-| Plate initializer | 39.86 | 49.74% |
-| PufferLib RL policy (CT-only) | 65.50 | 25.60% |
-| 0.20 PufferLib + 0.80 CPU ridge solver | 84.32 | 6.71% |
-| **CPU ridge-gradient solver (`papyrus-fill`)** | **87.06** | **3.92%** |
-
-PufferLib beat plate interpolation on all 18 development cases, confirming that learned local tracing works, but the deterministic ridge-gradient CPU solver beat PufferLib on all 18 cases (and blending RL hurt accuracy), so the CPU ridge solver became the shipped method.
+On 18 separate development holes (`PHerc0139` windings `w031` and `w037`, excluded from `w056–w059`), a native PufferLib RL CT-only tracer beat plate interpolation on all 18 cases (**`65.50`** vs `39.86`), but the deterministic CPU ridge-gradient solver reached **`87.06`** (`3.92%` half-spacing; 20/80 RL blend `84.32`) and beat RL on every case, so the deterministic solver became the shipped engine.
 
 ## Visual Walkthroughs
 
-### PHerc0139 held-out cases (median, largest 250×250, and lowest-scoring case)
+### PHerc0139 open-boundary extensions (`320×320` 15.2 mm, 5-cell context strip, and lowest-scoring extend)
+
+![PHerc0139 open-boundary walkthrough](docs/extend-walkthrough.png)
+
+### PHerc0139 enclosed holes (median, largest `250×250`, and lowest-scoring case)
 
 ![PHerc0139 walkthrough](docs/pherc0139-walkthrough.png)
 
-### PHerc0211 held-out cases (weak-M7 failure and 1-pass SurfNet recovery)
+### PHerc0211 weak-M7 failure analysis and 1-pass SurfNet recovery
 
 ![PHerc0211 walkthrough](docs/pherc0211-walkthrough.png)
 
-### PHerc1447 existing enclosed gaps (unverified qualitative proposals)
-
-The two largest real enclosed gaps in our PHerc1447 survey (`1,052` and `616` missing vertices) have no reference ground truth and are shown strictly as qualitative inspection examples:
+### PHerc1447 existing enclosed gaps (unverified qualitative proposals, no reference ground truth)
 
 ![PHerc1447 natural gaps](docs/pherc1447-natural-gaps.png)
 
 ## Known Limitations
 
-- **M7 surface predictions are required:** When precomputed M7 ridges are sparse or noisy (as in `pherc0211__4_hole_2.3mm`), CPU-only output can drift toward an adjacent sheet. Always inspect the normal cross-sections and flattened CT fibers in `review.html` and pin or run a raw-CT neural corrector (`SurfNet`) when M7 support is weak.
-- **Depth search range (`±120` voxels):** Very deep folds that depart more than 117 voxels from the initial biharmonic plate trigger an automatic export hold rather than silently clipping.
-- **Enclosed gaps with a two-cell anchor rim only:** `papyrus-fill` repairs interior holes bounded by valid mesh vertices; it does not extrapolate open sheet edges.
-- **Triage is not certification:** Passing automatic checks and low attention scores cannot certify winding identity on fused or damaged papyrus. Human review in `review.html` or `VC3D` is required before accepting any fill.
+- **Depends on aligned M7 surface predictions:** On sparse-M7 scrolls such as `PHerc0211`, CPU-only `Papyrus Fill` degrades on open extensions (`4.9` / `32.8`) and trails plain plate on the 2.3 mm hole (`76.3` vs `87.1`), though still beating `GrowPatch` on 5/5 cases. Pair with `review.html` depth pins or a raw-CT neural pass (`SurfNet`) when M7 support is weak.
+- **Depth search range (`±120` vx for fills/bridges, `±48` vx per marching step):** Deep folds exceeding 117 vx from an enclosed plate trigger an automatic export hold.
+- **Triage is not certification:** Passing automatic checks and low attention scores cannot certify winding identity on fused or damaged papyrus. Human review in `review.html` or `VC3D` is required before accepting any fill or extension.
 
 ## Verification and Reproducibility
 
 ```bash
-# Unit tests, linter, and frozen-file integrity check
+# Unit tests, linter, and v0.2 frozen-file checksums
 pip install -e ".[test]"
 pytest -q
 ruff check src tests
-sha256sum -c benchmark/frozen.sha256
+sha256sum -c benchmark/frozen_v02.sha256
 
-# Build wheel / sdist cleanly
-pip install build && python -m build
+# Build wheel cleanly
+python -m pip wheel --no-deps .
 
-# Reproduce locked 30-case benchmark (requires RectoLocalScrollSolvers checkout at 54435f43)
-python benchmark/fixtures.py /path/to/RectoLocalScrollSolvers work/papyrus
-python benchmark/predict.py work/papyrus --prefetch
-python benchmark/predict.py work/papyrus
-python benchmark/score.py /path/to/RectoLocalScrollSolvers work/papyrus papyrus plate
-python benchmark/report.py /path/to/RectoLocalScrollSolvers work/papyrus work/out --methods papyrus plate
-
-# Optional secondary 1-pass base SurfNet experiment (requires GPU and pinned surfnet_base.pt)
-python benchmark/refine.py /path/to/RectoLocalScrollSolvers work/papyrus surfnet_base.pt --resume
-python benchmark/score.py /path/to/RectoLocalScrollSolvers work/papyrus corrected blend
-
-# Optional VC3D Ceres inpainting baseline
-bash benchmark/build_inpaint.sh work/vc
-python benchmark/geometry_baseline.py work/papyrus work/vc/inpaint
-
-# Reproduce 3-scroll irregular-outline benchmark
-python benchmark/irregular.py /path/to/RectoLocalScrollSolvers work/outlines
-python benchmark/predict.py work/outlines --prefetch
-python benchmark/predict.py work/outlines
-python benchmark/score.py /path/to/RectoLocalScrollSolvers work/outlines papyrus plate
+# Reproduce all 85 fill/extend/context fixtures (requires RectoLocalScrollSolvers at 54435f43)
+python benchmark/fixtures.py /path/to/RectoLocalScrollSolvers work/all85 --kinds fill extend context
 ```
 
 ## License and Data Attribution
 
-- Code in this repository is licensed under the [MIT License](LICENSE).
-- CT volumes and M7 surface predictions are accessed anonymously from the Vesuvius Challenge Open Data bucket (`https://scrollprize.org/data`, CC BY-NC 4.0) and are never redistributed here. See [NOTICE.md](NOTICE.md) for full dataset, model, and upstream benchmark attribution.
+- Code is licensed under the [MIT License](LICENSE).
+- CT volumes and M7 surface predictions are accessed anonymously from the Vesuvius Challenge Open Data bucket (`https://scrollprize.org/data`, CC BY-NC 4.0) and are never redistributed here. See [NOTICE.md](NOTICE.md) for full attribution.

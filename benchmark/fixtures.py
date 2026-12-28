@@ -32,7 +32,7 @@ def mesh(prefix, directory):
         list(pool.map(download, ("x.tif", "y.tif", "z.tif", "meta.json")))
 
 
-def reference(repo, data, *, only=None):
+def reference(repo, data, *, only=None, kinds=("fill",)):
     sys.path.insert(0, str(repo))
     import torch
     from surfnet.common import tifxyz
@@ -43,7 +43,7 @@ def reference(repo, data, *, only=None):
     cfg = yaml.safe_load((repo / "benchmark/cases.yaml").read_text())
     records = [json.loads(line)["case"] for line in (repo / "docs/results/scores.jsonl").read_text().splitlines()]
     for sf in cfg["surfaces"]:
-        cases = [c for c in records if c["surface"] == sf["name"] and c["kind"] == "fill" and (only is None or only in c["name"])]
+        cases = [c for c in records if c["surface"] == sf["name"] and c["kind"] in kinds and (only is None or only in c["name"])]
         if not cases:
             continue
         cache = data / "mesh" / sf["name"]
@@ -51,20 +51,23 @@ def reference(repo, data, *, only=None):
         pos,valid,_=tifxyz.read(cache)
         p,v,_,_ = _to_model_grid(pos,valid,{},CELL_UM/sf["pitch_um"])
         n = normals(torch.as_tensor(p), torch.as_tensor(v), None).numpy()
-        for c in cases:
+        for idx, c in enumerate(cases):
             row,col = c["origin"]
             w = c["extent"]
             sl = np.s_[row:row+w,col:col+w]
-            k,s = layout(w, c["case"], np.random.default_rng(0))
+            seed = 261228 + idx if c["case"]["layout"] == "patches" else 0
+            k,s = layout(w, c["case"], np.random.default_rng(seed))
             k &= v[sl]
             s &= v[sl]
-            if int(k.sum()) != c["known_cells"] or int(s.sum()) != c["target_cells"]:
+            if int(s.sum()) != c["target_cells"] or (
+                c["case"]["layout"] != "patches" and int(k.sum()) != c["known_cells"]
+            ):
                 raise ValueError("Mesh no longer matches " + c["name"])
             z = dict(P=p[sl].astype("f4"), V=v[sl], N=n[sl].astype("f4"), K=k, S=s)
             yield c,z,V139
     for d in sorted((repo/"benchmark/finetune_pherc0211/cases").iterdir()):
         c = json.loads((d/"case.json").read_text())
-        if c["kind"] != "fill" or (only and only not in c["name"]):
+        if c["kind"] not in kinds or (only and only not in c["name"]):
             continue
         with np.load(d/"arrays.npz") as a:
             yield c,{k:a[k] for k in ("P","V","N","K","S")},V211
@@ -84,6 +87,7 @@ if __name__=="__main__":
     parser.add_argument("repo", type=Path)
     parser.add_argument("data", type=Path)
     parser.add_argument("--only")
+    parser.add_argument("--kinds", nargs="+", default=["fill"])
     args=parser.parse_args()
-    for record in reference(args.repo,args.data,only=args.only):
+    for record in reference(args.repo,args.data,only=args.only,kinds=tuple(args.kinds)):
         store(args.data/"cases",*record)

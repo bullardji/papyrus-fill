@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "papyrus-fill"
-version = "0.1.0"
-description = "CPU surface completion and offline depth review for enclosed tifxyz mesh gaps"
+version = "0.2.0"
+description = "Fast CPU surface completion, open-boundary sheet extension, and offline depth review for VC3D tifxyz meshes"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
