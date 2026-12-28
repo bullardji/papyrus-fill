@@ -11,6 +11,8 @@ BUCKET = "https://vesuvius-challenge-open-data.s3.amazonaws.com"
 SCANS = {
     "PHerc0139": "20250728140407-9.362um-1.2m-113keV-masked",
     "PHerc0211": "20250821151803-9.362um-1.2m-113keV-masked",
+    "PHerc0343": "20250521140437-8.640um-1.2m-116keV-masked",
+    "PHerc0841": "20250821151531-9.366um-1.2m-113keV-masked",
     "PHerc1447": "20250521151220-8.640um-1.2m-116keV-masked",
 }
 

@@ -1,3 +1,3 @@
-"""Constrained surface completion and open-boundary growth for the Vesuvius Challenge."""
+"""Constrained hole completion, open-edge growth, and sparse-guide surface reconstruction."""
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

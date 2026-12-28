@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "papyrus-fill"
-version = "0.2.0"
-description = "Fast CPU surface completion, open-boundary sheet extension, and offline depth review for VC3D tifxyz meshes"
+version = "0.3.0"
+description = "Fast CPU hole completion, open-edge extension, sparse-guide surface reconstruction, and offline depth review for VC3D tifxyz meshes"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

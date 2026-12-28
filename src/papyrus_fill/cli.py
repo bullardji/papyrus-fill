@@ -1,4 +1,4 @@
-"""Propose, inspect and revise one enclosed gap in a registered tifxyz mesh."""
+"""Propose, inspect and revise local gaps, open edges, and sparse-guide surfaces in tifxyz meshes."""
 
 from __future__ import annotations
 
@@ -12,11 +12,13 @@ from time import perf_counter
 import numpy as np
 
 from . import __version__
+from .checkpoints import axes, correct, fingerprint, read_corrections, suggest
 from .data import SCANS, ct_url, demo_mesh, m7_url
 from .geometry import adjust_with_pins, is_enclosed, overhang, prepare, prepare_open
-from .imaging import views
+from .imaging import views, views_grid
 from .mesh import Mesh, holes, select
-from .review import extract_ct, read_pins, write_review
+from .reconstruct import reconstruct
+from .review import extract_ct, read_pins, write_reconstruct_review, write_review
 from .solver import DEPTH, GROW_DEPTH, grow, sample, solve
 from .volume import Volume
 
@@ -61,7 +63,38 @@ def parser():
         help="Include raw CT profiles in the review",
     )
     demo.set_defaults(hole=1, mask=None, m7="PHerc0139", replace=False)
-    for a in (r, demo):
+    rec = cmd.add_parser(
+        "reconstruct",
+        help="Reconstruct a surface from sparse registered guide vertices on a tifxyz grid",
+    )
+    rec.add_argument("mesh", type=Path, help="Input sparse tifxyz folder, read only")
+    rec.add_argument(
+        "--m7",
+        required=True,
+        help="M7 surface score Zarr array at level 0 or " + ", ".join(SCANS),
+    )
+    rec.add_argument(
+        "--max-span",
+        type=int,
+        default=18,
+        help="Maximum Delaunay triangle edge in grid cells (default 18)",
+    )
+    rec.add_argument(
+        "--ct",
+        help="Optional 8-bit CT array at level 0, or the matching scan name, for review only",
+    )
+    rec.add_argument(
+        "--corrections",
+        type=Path,
+        help="Apply a depth-guides JSON file saved from review.html",
+    )
+    rec.add_argument(
+        "--suggest",
+        type=int,
+        default=25,
+        help="Number of risk-ranked review checkpoints to suggest (default 25)",
+    )
+    for a in (r, demo, rec):
         a.add_argument(
             "--out",
             type=Path,
@@ -78,15 +111,16 @@ def parser():
             help="Parallel HTTPS chunk downloads (default 6)",
         )
         a.add_argument(
-            "--pins", type=Path, help="Apply a pins JSON file saved from review.html"
-        )
-        a.add_argument(
             "--no-review", action="store_true", help="Skip the embedded review page"
         )
         a.add_argument(
             "--export-flagged",
             action="store_true",
             help="Also write a flagged mesh when automatic checks trigger a hold",
+        )
+    for a in (r, demo):
+        a.add_argument(
+            "--pins", type=Path, help="Apply a pins JSON file saved from review.html"
         )
     return p
 
@@ -222,6 +256,139 @@ def solve_one(args):
     return 0 if written else 3
 
 
+def reconstruct_one(args):
+    out = args.out.resolve()
+    if out.exists():
+        raise FileExistsError(
+            f"Output already exists. Choose a new path for this attempt: {out}"
+        )
+    if args.ct and args.no_review:
+        raise ValueError("--ct supplies the review. Remove --no-review or --ct")
+    if args.ct in SCANS and args.m7 in SCANS and args.ct != args.m7:
+        raise ValueError("Use the same scan for M7 and CT")
+    mesh_dir = args.mesh
+    if mesh_dir.resolve() in out.parents or mesh_dir.resolve() == out:
+        raise ValueError("Put the new output outside the original tifxyz folder")
+    if (
+        mesh_dir.resolve() in args.cache.resolve().parents
+        or mesh_dir.resolve() == args.cache.resolve()
+    ):
+        raise ValueError("Place the cache outside the original tifxyz folder")
+    mesh = Mesh.read(mesh_dir)
+    known = mesh.valid
+    label = args.m7 if args.m7 in SCANS else "Custom array"
+    start = perf_counter()
+    evidence = Volume(
+        m7_url(args.m7) if args.m7 in SCANS else args.m7, args.cache, args.jobs
+    )
+    pitch = 1.0 / float(mesh.scale[0])
+    print(f"Reconstructing from {int(known.sum()):,} sparse guides on {label}", flush=True)
+    res = reconstruct(mesh.points, known, evidence, pitch=pitch, max_span=args.max_span)
+    key = fingerprint(res.points, known, res.solved)
+    pins = read_corrections(args.corrections, key)
+    q = correct(res.points, known, res.solved, pins) if pins else res.points
+    if np.any(q[res.solved] >= evidence.shape) or np.any(q[res.solved] < 0):
+        raise ValueError("Proposed surface leaves the volume")
+    spots = suggest(known, res.solved, res.risk, args.suggest)
+    elapsed = perf_counter() - start
+    issues = []
+    if res.missing.any():
+        issues.append(f"{int(res.missing.sum())} supported vertices had no usable M7 ridges")
+    if res.folded.any():
+        issues.append(f"{int(res.folded.sum())} local normals reversed orientation")
+    weak = float(np.mean(res.support[res.solved] < 0.25)) if res.solved.any() else 1.0
+    if weak > 0.70:
+        issues.append("More than 70% of the proposal has weak surface support")
+    valid = known | res.solved
+    profiles = None
+    normal = None
+    ct = None
+    panels = None
+    ct_missing = 0
+    if not args.no_review:
+        normal, _, _ = axes(q, valid)
+        profiles = evidence.stack(
+            q, normal, np.arange(-32, 33), mask=valid, out_dtype=np.uint8
+        )
+    evidence.clear()
+    if args.ct:
+        vol = Volume(
+            ct_url(args.ct) if args.ct in SCANS else args.ct, args.cache, args.jobs
+        )
+        if not np.array_equal(vol.shape, evidence.shape):
+            raise ValueError(
+                "CT and M7 arrays must have matching shapes in the same level-0 voxel frame"
+            )
+        print("Sampling raw CT for inspection", flush=True)
+        ct = vol.stack(q, normal, np.arange(-32, 33), mask=valid, out_dtype=np.uint8)
+        panels = views_grid(vol, q, known, res.solved)
+        ct_missing = len(vol.missing)
+        vol.clear()
+    written = not issues or args.export_flagged
+    name = ("flagged" if issues else "draft") + ".tifxyz"
+    report = {
+        "version": __version__,
+        "mode": "reconstruct",
+        "source": label,
+        "scan": SCANS.get(label),
+        "mesh_shape": list(known.shape),
+        "candidate": name if written else None,
+        "review_required": True,
+        "holds": issues,
+        "guides": int(known.sum()),
+        "target_vertices": int(res.target.sum()),
+        "solved_vertices": int(res.solved.sum()),
+        "missing_vertices": int(res.missing.sum()),
+        "folded_vertices": int(res.folded.sum()),
+        "weak_support_fraction": round(weak, 5),
+        "tiles": res.tiles,
+        "draft": key,
+        "applied_corrections": len(pins),
+        "suggested_checkpoints": [[int(r), int(c)] for r, c in spots],
+        "seconds_including_m7_io": round(elapsed, 4),
+        "downloaded_objects": evidence.count,
+        "m7_fill_chunks": len(evidence.missing),
+        "ct_profiles": ct is not None,
+        "ct_fill_chunks": ct_missing,
+    }
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent, prefix=".papyrus-") as tmp:
+        staging = Path(tmp) / "result"
+        staging.mkdir()
+        if written:
+            mesh.write_copy(staging / name, q, res.solved)
+        if not args.no_review:
+            write_reconstruct_review(
+                staging / "review.html",
+                q,
+                known,
+                res,
+                normal,
+                profiles,
+                ct=ct,
+                views=panels,
+                pins=pins,
+                spots=spots,
+                key=key,
+                title=label,
+                issues=issues,
+            )
+        (staging / "report.json").write_text(
+            json.dumps(report, indent=2, allow_nan=False) + "\n"
+        )
+        if out.exists():
+            raise FileExistsError("Output appeared during the run")
+        staging.rename(out)
+    for issue in issues:
+        print("HOLD:", issue, file=sys.stderr)
+    if written:
+        print(f"Unverified proposal in {out / name}")
+    if not args.no_review:
+        print(f"Review {out / 'review.html'}")
+    print(f"Run record {out / 'report.json'}")
+    return 0 if written else 3
+
+
 def run(args):
     if args.action == "holes":
         records = list(holes(Mesh.read(args.mesh).valid))
@@ -236,6 +403,8 @@ def run(args):
                     )
                 )
         return 0
+    if args.action == "reconstruct":
+        return reconstruct_one(args)
     return solve_one(args)
 
 

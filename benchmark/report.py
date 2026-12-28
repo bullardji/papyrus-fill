@@ -13,7 +13,7 @@ import numpy as np
 BASIC = ("score", "wrong_sheet", "p50", "p90", "coverage", "within_1vox", "seconds")
 
 
-def published(repo):
+def published(repo, *, all_layouts=False):
     src = repo / "docs/results"
     out = defaultdict(dict)
     for home, files in [
@@ -24,22 +24,24 @@ def published(repo):
             for line in (home / (name + ".jsonl")).read_text().splitlines():
                 rec = json.loads(line)
                 case = rec["case"]
-                if case["kind"] != "fill":
+                if not all_layouts and case["kind"] != "fill":
                     continue
                 for tag, row in rec["methods"].items():
                     key = tag + ("_ft" if name == "scores_ft" else "")
                     out[case["name"]][key] = {k: row.get(k) for k in BASIC}
-    if len(out) != 30:
-        raise ValueError("Use the pinned upstream release with all 30 fill cases")
+    if len(out) != (85 if all_layouts else 30):
+        raise ValueError("Missing cases. Check the upstream commit and case selection")
     return out
 
 
-def compile_rows(data, repo, methods):
-    pub = published(repo)
+def compile_rows(data, repo, methods, *, all_layouts=False):
+    pub = published(repo, all_layouts=all_layouts)
     for case_id, baselines in sorted(pub.items()):
         c = json.loads((data / "cases" / (case_id + ".json")).read_text())
         record = {
             "name": case_id,
+            "kind": c["kind"],
+            "layout": c["case"]["layout"],
             "scroll": "PHerc0139" if case_id.startswith("0139") else "PHerc0211",
             "site": f"{c['surface']}_{c['location']}",
             "known": c["case"]["known"],
@@ -72,16 +74,12 @@ def summarize(rows):
             "half_spacing_pct": round(float(wrong.mean() * 100), 4),
             "failed": int((wrong > 0.1).sum()),
             "n": len(vals),
-            "median_seconds": round(float(np.median(t)), 4)
-            if len(t) == len(vals)
-            else None,
+            "median_seconds": round(float(np.median(t)), 4) if len(t) == len(vals) else None,
         }
         if tag == "papyrus":
             out[tag].update(
                 held=int(sum(bool(r["run"]["flagged"]) for r in vals)),
-                export_score=round(
-                    float(100 * np.mean([r["export_score"] for r in vals])), 4
-                ),
+                export_score=round(float(100 * np.mean([r["export_score"] for r in vals])), 4),
             )
             for name in ("high", "rest"):
                 bad = sum(r["priority"][name + "_bad"] for r in vals)
@@ -95,9 +93,7 @@ def intervals(rows):
     sites = sorted({c["site"] for c in rows})
     idx = np.array([sites.index(c["site"]) for c in rows])
     assert len(sites) == 12
-    draws = np.random.default_rng(261228).integers(
-        0, len(sites), size=(10000, len(sites))
-    )
+    draws = np.random.default_rng(261228).integers(0, len(sites), size=(10000, len(sites)))
     counts = np.bincount(idx)[draws].sum(1)
     comparisons = {}
     for ours in ("papyrus", "blend"):
@@ -155,9 +151,7 @@ if __name__ == "__main__":
     rows = list(compile_rows(a.data, a.repo, a.methods))
     results = report(rows)
     a.out.mkdir(exist_ok=True, parents=True)
-    (a.out / "results.json").write_text(
-        json.dumps(results, indent=2, allow_nan=False) + "\n"
-    )
+    (a.out / "results.json").write_text(json.dumps(results, indent=2, allow_nan=False) + "\n")
     with (a.out / "cases.csv").open("w", newline="") as fp:
         writer = csv.writer(fp)
         writer.writerow(["case", "site", "size_cells", "method", "source", *BASIC])

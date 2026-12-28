@@ -1,0 +1,227 @@
+[
+  {
+    "id": "PHerc0139_w031",
+    "scroll": "PHerc0139",
+    "role": "development",
+    "mesh": "PHerc0139/segments/20260130000000-w031_2026013019/mesh/20260130000000-on-20250728140407-9.362um-t2.tifxyz",
+    "source": "Registered winding",
+    "pitch_um": 9.362,
+    "ct_level0": "PHerc0139/volumes/20250728140407-9.362um-1.2m-113keV-masked.zarr/0",
+    "m7_level0": "PHerc0139/representations/predictions/surfaces/20250728140407-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      344,
+      365
+    ],
+    "xyz_sha256": "c105baed90f88e4cc4540500b8398dbf01b2f8f7002fde1ba9718f98d26de3c2"
+  },
+  {
+    "id": "PHerc0139_w037",
+    "scroll": "PHerc0139",
+    "role": "development",
+    "mesh": "PHerc0139/segments/20260310000000-w037_2026031015/mesh/20260310000000-on-20250728140407-9.362um-t2.tifxyz",
+    "source": "Registered winding",
+    "pitch_um": 9.362,
+    "ct_level0": "PHerc0139/volumes/20250728140407-9.362um-1.2m-113keV-masked.zarr/0",
+    "m7_level0": "PHerc0139/representations/predictions/surfaces/20250728140407-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      298,
+      350
+    ],
+    "xyz_sha256": "1df790eda5ef5e3549e1f4df72db9c649fad6071766954d5a671dea28d3865fc"
+  },
+  {
+    "id": "PHerc1447_w058",
+    "scroll": "PHerc1447",
+    "role": "development",
+    "mesh": "PHerc1447/segments/20260928183143-w058/mesh/20260928183143-on-20250521151220-8.64um.tifxyz",
+    "source": "First Letters surface, used previously in outline tests",
+    "pitch_um": 8.64,
+    "ct_level0": "PHerc1447/volumes/20250521151220-8.640um-1.2m-116keV-masked.zarr/0",
+    "m7_level0": "PHerc1447/representations/predictions/surfaces/20250521151220-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      229,
+      404
+    ],
+    "xyz_sha256": "97affa26877dbfafe4a70a38f989109ae151fc3a4ed47161ba64d19b4c7edf83"
+  },
+  {
+    "id": "PHerc1447_w060",
+    "scroll": "PHerc1447",
+    "role": "transfer",
+    "mesh": "PHerc1447/segments/20260928183144-w060/mesh/20260928183144-on-20250521151220-8.64um.tifxyz",
+    "source": "First Letters surface, used previously in outline tests",
+    "pitch_um": 8.64,
+    "ct_level0": "PHerc1447/volumes/20250521151220-8.640um-1.2m-116keV-masked.zarr/0",
+    "m7_level0": "PHerc1447/representations/predictions/surfaces/20250521151220-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      231,
+      420
+    ],
+    "xyz_sha256": "3d7cd90ec454e0f837ae072937e4ca3964b66511767b6a41c92b8cb4e59c4e27"
+  },
+  {
+    "id": "PHerc1447_w062",
+    "scroll": "PHerc1447",
+    "role": "transfer",
+    "mesh": "PHerc1447/segments/20260928183145-w062/mesh/20260928183145-on-20250521151220-8.64um.tifxyz",
+    "source": "First Letters surface, used previously in outline tests",
+    "pitch_um": 8.64,
+    "ct_level0": "PHerc1447/volumes/20250521151220-8.640um-1.2m-116keV-masked.zarr/0",
+    "m7_level0": "PHerc1447/representations/predictions/surfaces/20250521151220-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      238,
+      438
+    ],
+    "xyz_sha256": "90d75287fb74dcc0fb466e72844cd105e0e525ad660107df91f5f8a897309609"
+  },
+  {
+    "id": "PHerc0139_w055",
+    "scroll": "PHerc0139",
+    "role": "additional",
+    "mesh": "PHerc0139/segments/20251226000000-w055_2025122611/mesh/20251226000000-on-20250728140407-9.362um-t2.tifxyz",
+    "source": "Registered winding",
+    "pitch_um": 9.362,
+    "ct_level0": "PHerc0139/volumes/20250728140407-9.362um-1.2m-113keV-masked.zarr/0",
+    "m7_level0": "PHerc0139/representations/predictions/surfaces/20250728140407-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      375,
+      507
+    ],
+    "xyz_sha256": "a45939a4197d4c7d78b8f14bd26b4e0c2144fa77b3333032d82c830b8ff46e5e"
+  },
+  {
+    "id": "PHerc0139_w043",
+    "scroll": "PHerc0139",
+    "role": "additional",
+    "mesh": "PHerc0139/segments/20260112000000-w043_2026011217/mesh/20260112000000-on-20250728140407-9.362um-t2.tifxyz",
+    "source": "Registered winding",
+    "pitch_um": 9.362,
+    "ct_level0": "PHerc0139/volumes/20250728140407-9.362um-1.2m-113keV-masked.zarr/0",
+    "m7_level0": "PHerc0139/representations/predictions/surfaces/20250728140407-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      297,
+      395
+    ],
+    "xyz_sha256": "e499e1c217f5a5ff72c5be107ca861addfe84bf83e900046c04763c05bcbfd9e"
+  },
+  {
+    "id": "PHerc0139_w044",
+    "scroll": "PHerc0139",
+    "role": "additional",
+    "mesh": "PHerc0139/segments/20260115000000-w044_2026011522/mesh/20260115000000-on-20250728140407-9.362um-t2.tifxyz",
+    "source": "Registered winding",
+    "pitch_um": 9.362,
+    "ct_level0": "PHerc0139/volumes/20250728140407-9.362um-1.2m-113keV-masked.zarr/0",
+    "m7_level0": "PHerc0139/representations/predictions/surfaces/20250728140407-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      294,
+      397
+    ],
+    "xyz_sha256": "8d401ad90160c649245234366a4cab9c5bb9031aab403261481f52d5d7df2ff1"
+  },
+  {
+    "id": "PHerc0139_w047",
+    "scroll": "PHerc0139",
+    "role": "additional",
+    "mesh": "PHerc0139/segments/20260206000001-w047_2026020613/mesh/20260206000001-on-20250728140407-9.362um-t2.tifxyz",
+    "source": "Registered winding",
+    "pitch_um": 9.362,
+    "ct_level0": "PHerc0139/volumes/20250728140407-9.362um-1.2m-113keV-masked.zarr/0",
+    "m7_level0": "PHerc0139/representations/predictions/surfaces/20250728140407-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      284,
+      410
+    ],
+    "xyz_sha256": "34b967f6b602381d7635e76aa401e0805b22f3a7280427ea9781a5877fb9e650"
+  },
+  {
+    "id": "PHerc0139_w053",
+    "scroll": "PHerc0139",
+    "role": "additional",
+    "mesh": "PHerc0139/segments/20260220000000-w053_2026022021/mesh/20260220000000-on-20250728140407-9.362um-t2.tifxyz",
+    "source": "Registered winding",
+    "pitch_um": 9.362,
+    "ct_level0": "PHerc0139/volumes/20250728140407-9.362um-1.2m-113keV-masked.zarr/0",
+    "m7_level0": "PHerc0139/representations/predictions/surfaces/20250728140407-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      362,
+      504
+    ],
+    "xyz_sha256": "e99ad70850ef8324f484e075ed930d5a8a415d0b982eee16129dcbd8030da88c"
+  },
+  {
+    "id": "PHerc0139_w051",
+    "scroll": "PHerc0139",
+    "role": "additional",
+    "mesh": "PHerc0139/segments/20260306000001-w051_2026030600/mesh/20260306000001-on-20250728140407-9.362um-t2.tifxyz",
+    "source": "Registered winding",
+    "pitch_um": 9.362,
+    "ct_level0": "PHerc0139/volumes/20250728140407-9.362um-1.2m-113keV-masked.zarr/0",
+    "m7_level0": "PHerc0139/representations/predictions/surfaces/20250728140407-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      368,
+      467
+    ],
+    "xyz_sha256": "3a46df923c209bbd2a24ee71ba38ecd66b85ee63f4a88527fdac6b9577bb31a9"
+  },
+  {
+    "id": "PHerc0139_w049",
+    "scroll": "PHerc0139",
+    "role": "additional",
+    "mesh": "PHerc0139/segments/20260318000000-w049_20260318/mesh/20260318000000-on-20250728140407-9.362um-t2.tifxyz",
+    "source": "Registered winding",
+    "pitch_um": 9.362,
+    "ct_level0": "PHerc0139/volumes/20250728140407-9.362um-1.2m-113keV-masked.zarr/0",
+    "m7_level0": "PHerc0139/representations/predictions/surfaces/20250728140407-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      275,
+      457
+    ],
+    "xyz_sha256": "eadc02d27605590f6d15b7c89e0c19054d14ebe87c280cc23cdc6ac900cff3f8"
+  },
+  {
+    "id": "PHerc0211_lines",
+    "scroll": "PHerc0211",
+    "role": "additional",
+    "mesh": "PHerc0211/segments/20261028201525-crop1711-lines123-v9/mesh/20261028201525-on-20250821151803-9.362um.tifxyz",
+    "source": "Public segment, sparse-M7 stress test",
+    "pitch_um": 9.362,
+    "ct_level0": "PHerc0211/volumes/20250821151803-9.362um-1.2m-113keV-masked.zarr/0",
+    "m7_level0": "PHerc0211/representations/predictions/surfaces/20250821151803-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      86,
+      300
+    ],
+    "xyz_sha256": "4846811718fa5968ee149c502ceea70b559afa130a2b957607e290374a71c0ec"
+  },
+  {
+    "id": "PHerc0343_w047-048",
+    "scroll": "PHerc0343",
+    "role": "additional",
+    "mesh": "PHerc0343/segments/20261007213123-concat_w047-w048_R5B2_z9500-11000/mesh/20261007213123-on-20250521140437-8.64um.tifxyz",
+    "source": "Public First Letters segment",
+    "pitch_um": 8.64,
+    "ct_level0": "PHerc0343/volumes/20250521140437-8.640um-1.2m-116keV-masked.zarr/0",
+    "m7_level0": "PHerc0343/representations/predictions/surfaces/20250521140437-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      133,
+      339
+    ],
+    "xyz_sha256": "f5146eac0a7fd931f66ca2aab01f1cf147ad826486ba93bcd6f1eb8e7fe8cf11"
+  },
+  {
+    "id": "PHerc0841_w00",
+    "scroll": "PHerc0841",
+    "role": "additional",
+    "mesh": "PHerc0841/segments/20260220213127-w00/mesh/20260220213127-on-20250821151531-9.366um.tifxyz",
+    "source": "Public segment, possible tracing output",
+    "pitch_um": 9.366,
+    "ct_level0": "PHerc0841/volumes/20250821151531-9.366um-1.2m-113keV-masked.zarr/0",
+    "m7_level0": "PHerc0841/representations/predictions/surfaces/20250821151531-surface-20260413222639-surface-m7-L0-th0.2.zarr/0",
+    "mesh_shape": [
+      211,
+      238
+    ],
+    "xyz_sha256": "31eb2514548e0ef91f610bca909e951f59b7155722b822530d34d39d827b6943"
+  }
+]

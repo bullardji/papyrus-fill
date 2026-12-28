@@ -99,3 +99,61 @@ def write_review(
     Path(path).write_text(
         template.replace("/*__REVIEW_DATA__*/null", data), encoding="utf-8"
     )
+
+
+def write_reconstruct_review(
+    path,
+    points,
+    known,
+    res,
+    normal,
+    profiles,
+    *,
+    ct=None,
+    views=None,
+    pins=(),
+    spots=(),
+    key="",
+    title="Sparse surface",
+    issues=(),
+    depth=32,
+):
+    """Self-contained review page for sparse-guide surface reconstruction."""
+    valid = known | res.solved
+    weak = float(np.mean(res.support[res.solved] < 0.25)) if res.solved.any() else 1.0
+    payload = {
+        "title": title,
+        "views": views,
+        "shape": list(known.shape),
+        "origin": [0, 0],
+        "factors": [1, 1],
+        "patch": key,
+        "schema": "papyrus-fill/depth-guides-1",
+        "keyField": "draft",
+        "fileName": "corrections.json",
+        "pinLimit": 36,
+        "maxPins": 2000,
+        "depth": depth,
+        "pins": pins,
+        "spots": [[int(r), int(c)] for r, c in spots],
+        "stats": {
+            "filled_vertices": int(res.solved.sum()),
+            "weak_support_fraction": round(weak, 5),
+            "largest_offset_vox": 0.0,
+        },
+        "issues": list(issues),
+        "m7": encode(profiles, "u1"),
+        "ct": encode(ct, "u1") if ct is not None else None,
+        "h": encode(np.zeros(known.shape, dtype=np.float32), "<f4"),
+        "p": encode(np.where(valid[..., None], points, 0.0), "<f4"),
+        "n": encode(normal, "<f4"),
+        "risk": encode(np.rint(np.clip(res.risk, 0.0, 1.0) * 255), "u1"),
+        "region": encode(known.astype("u1") + 2 * res.solved.astype("u1"), "u1"),
+    }
+    template = Path(__file__).with_name("review.html").read_text(encoding="utf-8")
+    data = json.dumps(
+        payload, ensure_ascii=True, separators=(",", ":"), allow_nan=False
+    ).replace("<", "\\u003c")
+    Path(path).write_text(
+        template.replace("/*__REVIEW_DATA__*/null", data), encoding="utf-8"
+    )

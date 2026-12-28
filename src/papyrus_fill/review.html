@@ -246,7 +246,8 @@ function listPins(){
  });
 }
 function change(pins){
- if(pins.length>500){$('message').textContent='The limit is 500 pins per repair.';return}
+ const maxPins=data.maxPins||500;
+ if(pins.length>maxPins){$('message').textContent='The limit is '+maxPins+' pins per run.';return}
  state.history.push(state.pins);state.pins=pins;
  listPins();paint();$('message').textContent='Pin set changed. Save and rerun to recalculate the surface.';
 }
@@ -283,9 +284,13 @@ async function start(){
    };
    $('texture').onclick=()=>setMode(true);$('priority').onclick=()=>setMode(false);
  }
- let possible=[];for(let i=0;i<W*H;i++){if(field.region[i]===2&&Math.floor(i/W)%sy===0&&(i%W)%sx===0)possible.push(i)}
- possible.sort((a,b)=>field.risk[b]-field.risk[a]);
- spots=[];for(let i of possible){if(spots.every(j=>Math.hypot(i%W-j%W,Math.floor(i/W)-Math.floor(j/W))>Math.min(H,W)*.13))spots.push(i);if(spots.length===12)break}
+ if(Array.isArray(data.spots)&&data.spots.length){
+   spots=data.spots.map(([r,c])=>r*W+c).filter(i=>field.region[i]===2);
+ }else{
+   let possible=[];for(let i=0;i<W*H;i++){if(field.region[i]===2&&Math.floor(i/W)%sy===0&&(i%W)%sx===0)possible.push(i)}
+   possible.sort((a,b)=>field.risk[b]-field.risk[a]);
+   spots=[];for(let i of possible){if(spots.every(j=>Math.hypot(i%W-j%W,Math.floor(i/W)-Math.floor(j/W))>Math.min(H,W)*.13))spots.push(i);if(spots.length===12)break}
+ }
  $('mapbox').style.aspectRatio=String(W/H);$('mapbox').style.maxWidth=(540*W/H)+'px';$('mapbox').style.marginInline='auto';
  $('row').max=H-1;$('row').step=sy;$('col').max=W-1;$('col').step=sx;
  $('source').options[1].disabled=!data.ct;
@@ -301,8 +306,8 @@ async function start(){
   $(axis).onmousemove=e=>{let {i,depth}=ray(axis,e);if(field.region[i])position(i,depth)};
   $(axis).onmouseleave=()=>{let i=state.y*W+state.x;if(field.region[i])position(i,field.h[i])};
   $(axis).onclick=e=>{
-    let {i,depth}=ray(axis,e);
-    if(field.region[i]!==2||Math.abs(depth)>116||($('source').value==='ct'&&Math.abs(depth-field.h[i])>32)){
+    let {i,depth}=ray(axis,e), lim=data.pinLimit||116;
+    if(field.region[i]!==2||Math.abs(depth)>lim||($('source').value==='ct'&&Math.abs(depth-field.h[i])>32)){
       $('message').textContent='Place a pin inside the selected area and within the sampled depth range.';return;
     }
     const r=Math.floor(i/W),c=i%W;
@@ -313,9 +318,10 @@ async function start(){
  $('clear').onclick=()=>change([]);
  $('undo').onclick=()=>{if(state.history.length){state.pins=state.history.pop();listPins();paint();$('message').textContent='Last pin edit undone.'}};
  $('save').onclick=()=>{
-   const payload={schema:'papyrus-fill/pins-1',patch:data.patch,pins:state.pins};
+   const keyField=data.keyField||'patch';
+   const payload={schema:data.schema||'papyrus-fill/pins-1',[keyField]:data.patch,pins:state.pins};
    const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)+'\n'],{type:'application/json'}));
-   const a=document.createElement('a');a.href=url;a.download='pins.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+   const a=document.createElement('a');a.href=url;a.download=data.fileName||'pins.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
  };
  window.addEventListener('resize',paint);
 }

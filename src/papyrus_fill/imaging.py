@@ -150,15 +150,13 @@ def trace_overlay(
     return out
 
 
-def views(volume, points, patch):
-    """Views of the actual output grid. No reference surface enters these images."""
-    p = points[patch.box]
-    t = patch.target[patch.source]
-    valid = patch.known[patch.source] | t
-    flat = contrast(texture(volume, p, valid))
-    z, low, size = axial_window(p, valid, t)
+def views_grid(volume, points, known, target):
+    """Views of any grid with known and target masks. No reference enters these images."""
+    valid = known | target
+    flat = contrast(texture(volume, points, valid))
+    z, low, size = axial_window(points, valid, target)
     xy, origin = axial_ct(volume, z, low, size)
-    lines, selected = cuts(p, valid, t, z)
+    lines, selected = cuts(points, valid, target, z)
     overlay = trace_overlay(xy, origin, lines, selected)
     return {
         "flat": as_png(flat),
@@ -167,3 +165,10 @@ def views(volume, points, patch):
         "x": int(origin[0]),
         "y": int(origin[1]),
     }
+
+
+def views(volume, points, patch):
+    """Views of the actual output grid. No reference surface enters these images."""
+    return views_grid(
+        volume, points[patch.box], patch.known[patch.source], patch.target[patch.source]
+    )
