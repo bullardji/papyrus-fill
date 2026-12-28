@@ -1,0 +1,2368 @@
+{
+  "PHerc0139": {
+    "papyrus": {
+      "score": 95.878,
+      "half_spacing_pct": 0.926,
+      "failed": 0,
+      "n": 10,
+      "median_seconds": 1.0842,
+      "held": 0,
+      "high_bad_pct": 4.0655,
+      "rest_bad_pct": 0.3423
+    },
+    "plate": {
+      "score": 89.328,
+      "half_spacing_pct": 3.776,
+      "failed": 2,
+      "n": 10,
+      "median_seconds": 0.0095
+    },
+    "vc": {
+      "score": 72.378,
+      "half_spacing_pct": 14.403,
+      "failed": 6,
+      "n": 10,
+      "median_seconds": 40.6068
+    }
+  },
+  "PHerc0211": {
+    "papyrus": {
+      "score": 93.281,
+      "half_spacing_pct": 0.9,
+      "failed": 0,
+      "n": 10,
+      "median_seconds": 0.7076,
+      "held": 0,
+      "high_bad_pct": 4.3133,
+      "rest_bad_pct": 0.5627
+    },
+    "plate": {
+      "score": 88.311,
+      "half_spacing_pct": 3.122,
+      "failed": 0,
+      "n": 10,
+      "median_seconds": 0.0046
+    },
+    "vc": {
+      "score": 74.105,
+      "half_spacing_pct": 14.789,
+      "failed": 4,
+      "n": 10,
+      "median_seconds": 17.1376
+    }
+  },
+  "PHerc1447": {
+    "papyrus": {
+      "score": 87.875,
+      "half_spacing_pct": 4.422,
+      "failed": 2,
+      "n": 10,
+      "median_seconds": 0.8176,
+      "held": 1,
+      "high_bad_pct": 25.4589,
+      "rest_bad_pct": 7.0151
+    },
+    "plate": {
+      "score": 85.129,
+      "half_spacing_pct": 6.161,
+      "failed": 2,
+      "n": 10,
+      "median_seconds": 0.0089
+    },
+    "vc": {
+      "score": 61.871,
+      "half_spacing_pct": 25.677,
+      "failed": 7,
+      "n": 10,
+      "median_seconds": 32.8521
+    }
+  },
+  "all": {
+    "papyrus": {
+      "score": 92.3447,
+      "half_spacing_pct": 2.0827,
+      "failed": 2,
+      "n": 30,
+      "median_seconds": 0.9102,
+      "held": 1,
+      "high_bad_pct": 13.0277,
+      "rest_bad_pct": 3.1618
+    },
+    "plate": {
+      "score": 87.5893,
+      "half_spacing_pct": 4.353,
+      "failed": 4,
+      "n": 30,
+      "median_seconds": 0.0077
+    },
+    "vc": {
+      "score": 69.4513,
+      "half_spacing_pct": 18.2897,
+      "failed": 17,
+      "n": 30,
+      "median_seconds": 24.6824
+    }
+  },
+  "papyrus_vs_plate": {
+    "wins": 22,
+    "losses": 8
+  },
+  "papyrus_vs_vc": {
+    "wins": 29,
+    "losses": 1
+  },
+  "cases": [
+    {
+      "name": "PHerc0139_outline_01",
+      "scroll": "PHerc0139",
+      "outline": 1,
+      "cells": 16832,
+      "methods": {
+        "papyrus": {
+          "cells": 16832,
+          "coverage": 1.0,
+          "p50": 0.76,
+          "p90": 2.348,
+          "within_1vox": 0.6002,
+          "score": 0.9712,
+          "wrong_sheet": 0.0,
+          "seconds": 4.64841,
+          "selected_xyz_sha256": "b581b5ab32d4bfbf917f12e31aee97e1f2743d8def5aea0ed134564298cb54a5",
+          "run": {
+            "seconds": 4.648412957787514,
+            "prepare_s": 0.08799722418189049,
+            "profile_s": 4.023316744714975,
+            "fit_s": 0.5370989888906479,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 16832,
+              "review_shape": [
+                212,
+                192
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 0.007,
+              "rim_peak_fraction": 0.8569,
+              "weak_support_fraction": 0.0344,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 13.7116,
+              "attention_p90": 0.387
+            }
+          },
+          "export_score": 0.9712,
+          "priority": {
+            "high_n": 1684,
+            "high_bad": 0,
+            "rest_n": 15148,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 16832,
+          "coverage": 1.0,
+          "p50": 1.624,
+          "p90": 7.367,
+          "within_1vox": 0.3923,
+          "score": 0.7434,
+          "wrong_sheet": 0.1254,
+          "seconds": 0.088,
+          "selected_xyz_sha256": "e736d488e018b156cc01c17b8bb0b303177255774d1db56f786f49d0f29c6acc"
+        },
+        "vc": {
+          "cells": 16832,
+          "coverage": 0.8072,
+          "p50": 2.407,
+          "p90": 10.66,
+          "within_1vox": 0.2309,
+          "score": 0.5137,
+          "wrong_sheet": 0.3839,
+          "seconds": 216.93245,
+          "selected_xyz_sha256": "cf1aea076ed2a59cc4a3d5c484060a9d50b620d89a6bf132e854f3db22a63b27"
+        }
+      }
+    },
+    {
+      "name": "PHerc0139_outline_02",
+      "scroll": "PHerc0139",
+      "outline": 2,
+      "cells": 9856,
+      "methods": {
+        "papyrus": {
+          "cells": 9856,
+          "coverage": 1.0,
+          "p50": 0.866,
+          "p90": 2.382,
+          "within_1vox": 0.5537,
+          "score": 0.9716,
+          "wrong_sheet": 0.0,
+          "seconds": 3.15015,
+          "selected_xyz_sha256": "2e67a79f47446b36f61369ea684eea053de8f1f5bf2f7d91ae2190c6370d571b",
+          "run": {
+            "seconds": 3.1501509100198746,
+            "prepare_s": 0.058368997648358345,
+            "profile_s": 2.62131242826581,
+            "fit_s": 0.4704694841057062,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 9856,
+              "review_shape": [
+                180,
+                180
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 0.2914,
+              "rim_peak_fraction": 0.93896,
+              "weak_support_fraction": 0.00842,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 15.7089,
+              "attention_p90": 0.296
+            }
+          },
+          "export_score": 0.9716,
+          "priority": {
+            "high_n": 986,
+            "high_bad": 0,
+            "rest_n": 8870,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 9856,
+          "coverage": 0.991,
+          "p50": 1.113,
+          "p90": 5.839,
+          "within_1vox": 0.4712,
+          "score": 0.8002,
+          "wrong_sheet": 0.0905,
+          "seconds": 0.05837,
+          "selected_xyz_sha256": "8b4558b99b635ad33f069251cc1639b4cc3401e38ad12bba38da721cabf10128"
+        },
+        "vc": {
+          "cells": 9856,
+          "coverage": 0.9254,
+          "p50": 2.342,
+          "p90": 9.269,
+          "within_1vox": 0.2823,
+          "score": 0.6014,
+          "wrong_sheet": 0.2646,
+          "seconds": 136.54085,
+          "selected_xyz_sha256": "cdd76f75a15e847a66e4dfde254f028e3813497f5485942cf4a2e50c5039e8f7"
+        }
+      }
+    },
+    {
+      "name": "PHerc0139_outline_03",
+      "scroll": "PHerc0139",
+      "outline": 3,
+      "cells": 4960,
+      "methods": {
+        "papyrus": {
+          "cells": 4960,
+          "coverage": 1.0,
+          "p50": 0.469,
+          "p90": 1.274,
+          "within_1vox": 0.7929,
+          "score": 0.9995,
+          "wrong_sheet": 0.0,
+          "seconds": 0.99731,
+          "selected_xyz_sha256": "ac1fe86e96a366c23e34cefb26d3e4d85b6a5f3df4dd0c62f7070f72bc56b7d7",
+          "run": {
+            "seconds": 0.997313903644681,
+            "prepare_s": 0.01623532921075821,
+            "profile_s": 0.8823420684784651,
+            "fit_s": 0.09873650595545769,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 4960,
+              "review_shape": [
+                100,
+                100
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": -0.6965,
+              "rim_peak_fraction": 0.99484,
+              "weak_support_fraction": 0.0,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 8.1283,
+              "attention_p90": 0.2969
+            }
+          },
+          "export_score": 0.9995,
+          "priority": {
+            "high_n": 496,
+            "high_bad": 0,
+            "rest_n": 4464,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 4960,
+          "coverage": 1.0,
+          "p50": 1.555,
+          "p90": 7.103,
+          "within_1vox": 0.4115,
+          "score": 0.7168,
+          "wrong_sheet": 0.1359,
+          "seconds": 0.01624,
+          "selected_xyz_sha256": "5b41c98eaa280681e15c7e0e8b041e89bd51adb573be03f6a5df9308d6fa527a"
+        },
+        "vc": {
+          "cells": 4960,
+          "coverage": 0.9988,
+          "p50": 1.784,
+          "p90": 7.376,
+          "within_1vox": 0.3438,
+          "score": 0.7322,
+          "wrong_sheet": 0.1558,
+          "seconds": 72.26913,
+          "selected_xyz_sha256": "894d34df2226d1b41caff69c7cb1cd7eaebe8d81b546a2d7442a3d3eade4f650"
+        }
+      }
+    },
+    {
+      "name": "PHerc0139_outline_04",
+      "scroll": "PHerc0139",
+      "outline": 4,
+      "cells": 4624,
+      "methods": {
+        "papyrus": {
+          "cells": 4624,
+          "coverage": 1.0,
+          "p50": 1.355,
+          "p90": 5.886,
+          "within_1vox": 0.4053,
+          "score": 0.7848,
+          "wrong_sheet": 0.0666,
+          "seconds": 1.81545,
+          "selected_xyz_sha256": "fe4c559cb1c96a6c4f0cc9fb4463d578b8bf479ba87fda2364ae81b34f23065e",
+          "run": {
+            "seconds": 1.8154466692358255,
+            "prepare_s": 0.018870897591114044,
+            "profile_s": 1.567313525825739,
+            "fit_s": 0.2292622458189726,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 4624,
+              "review_shape": [
+                124,
+                116
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 0.8821,
+              "rim_peak_fraction": 0.56701,
+              "weak_support_fraction": 0.2939,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 9.0989,
+              "attention_p90": 0.6247
+            }
+          },
+          "export_score": 0.7848,
+          "priority": {
+            "high_n": 463,
+            "high_bad": 183,
+            "rest_n": 4161,
+            "rest_bad": 125
+          }
+        },
+        "plate": {
+          "cells": 4624,
+          "coverage": 1.0,
+          "p50": 0.873,
+          "p90": 3.445,
+          "within_1vox": 0.5303,
+          "score": 0.9135,
+          "wrong_sheet": 0.0171,
+          "seconds": 0.01887,
+          "selected_xyz_sha256": "0638a4ce5d14346f90f4f7d566fc32132106c7a30360f2ece9d0e991cb8a6123"
+        },
+        "vc": {
+          "cells": 4624,
+          "coverage": 0.9816,
+          "p50": 2.024,
+          "p90": 9.833,
+          "within_1vox": 0.3276,
+          "score": 0.6629,
+          "wrong_sheet": 0.2208,
+          "seconds": 54.86397,
+          "selected_xyz_sha256": "34ecc36ae6ee2ccb21d30771bcd72b247881344121095c21759981f6f4bcb134"
+        }
+      }
+    },
+    {
+      "name": "PHerc0139_outline_05",
+      "scroll": "PHerc0139",
+      "outline": 5,
+      "cells": 3360,
+      "methods": {
+        "papyrus": {
+          "cells": 3360,
+          "coverage": 1.0,
+          "p50": 0.475,
+          "p90": 1.456,
+          "within_1vox": 0.7833,
+          "score": 0.9963,
+          "wrong_sheet": 0.0,
+          "seconds": 1.09444,
+          "selected_xyz_sha256": "9b14de3398f8cdb7fc1e24e1a4ac1bae9329f244345062e6be2d731164f1600f",
+          "run": {
+            "seconds": 1.0944414865225554,
+            "prepare_s": 0.010119609534740448,
+            "profile_s": 0.9879730902612209,
+            "fit_s": 0.09634878672659397,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 3360,
+              "review_shape": [
+                88,
+                108
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 0.0413,
+              "rim_peak_fraction": 0.84066,
+              "weak_support_fraction": 0.04196,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 6.6588,
+              "attention_p90": 0.3984
+            }
+          },
+          "export_score": 0.9963,
+          "priority": {
+            "high_n": 336,
+            "high_bad": 0,
+            "rest_n": 3024,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 3360,
+          "coverage": 1.0,
+          "p50": 0.407,
+          "p90": 2.11,
+          "within_1vox": 0.7173,
+          "score": 0.9815,
+          "wrong_sheet": 0.0,
+          "seconds": 0.01012,
+          "selected_xyz_sha256": "904850c405dcdbfd98c34562ea59def9c3c9b3837dda24a03f2b417faf613622"
+        },
+        "vc": {
+          "cells": 3360,
+          "coverage": 1.0,
+          "p50": 1.563,
+          "p90": 5.438,
+          "within_1vox": 0.3893,
+          "score": 0.7909,
+          "wrong_sheet": 0.0414,
+          "seconds": 23.05441,
+          "selected_xyz_sha256": "84ea0dbfa7a8092399824de1e07db21e725221963cce55fc9af1c7d7d8741f2f"
+        }
+      }
+    },
+    {
+      "name": "PHerc0139_outline_06",
+      "scroll": "PHerc0139",
+      "outline": 6,
+      "cells": 2576,
+      "methods": {
+        "papyrus": {
+          "cells": 2576,
+          "coverage": 1.0,
+          "p50": 0.693,
+          "p90": 1.911,
+          "within_1vox": 0.6316,
+          "score": 0.9902,
+          "wrong_sheet": 0.0,
+          "seconds": 0.94819,
+          "selected_xyz_sha256": "89c875fb09afb64a91aa6bf336758098ac90b55ba8de90f3d3b8d64db8fa4923",
+          "run": {
+            "seconds": 0.9481905363500118,
+            "prepare_s": 0.008815525099635124,
+            "profile_s": 0.8509779758751392,
+            "fit_s": 0.08839703537523746,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 2576,
+              "review_shape": [
+                80,
+                112
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 0.9335,
+              "rim_peak_fraction": 0.84054,
+              "weak_support_fraction": 0.01825,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 3.374,
+              "attention_p90": 0.2209
+            }
+          },
+          "export_score": 0.9902,
+          "priority": {
+            "high_n": 258,
+            "high_bad": 0,
+            "rest_n": 2318,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 2576,
+          "coverage": 1.0,
+          "p50": 0.737,
+          "p90": 2.688,
+          "within_1vox": 0.5842,
+          "score": 0.9603,
+          "wrong_sheet": 0.0,
+          "seconds": 0.00882,
+          "selected_xyz_sha256": "b97ed67fa33a708557c342ed165775028153c9af9e6ad45e46a09e3bc396f17e"
+        },
+        "vc": {
+          "cells": 2576,
+          "coverage": 0.9538,
+          "p50": 1.59,
+          "p90": 7.996,
+          "within_1vox": 0.3851,
+          "score": 0.7082,
+          "wrong_sheet": 0.1665,
+          "seconds": 19.7935,
+          "selected_xyz_sha256": "216c6643bc330db31e940fc39e19f7ceff8d604cf62879c78ae475fc30484d63"
+        }
+      }
+    },
+    {
+      "name": "PHerc0139_outline_07",
+      "scroll": "PHerc0139",
+      "outline": 7,
+      "cells": 2560,
+      "methods": {
+        "papyrus": {
+          "cells": 2560,
+          "coverage": 1.0,
+          "p50": 0.598,
+          "p90": 1.871,
+          "within_1vox": 0.6871,
+          "score": 0.993,
+          "wrong_sheet": 0.0,
+          "seconds": 1.08052,
+          "selected_xyz_sha256": "14f55652dbdeaa23792966b38eb9f3be0e6eba1609279fe4521b10deb3c0b82c",
+          "run": {
+            "seconds": 1.0805180575698614,
+            "prepare_s": 0.007495203986763954,
+            "profile_s": 1.0105327367782593,
+            "fit_s": 0.06249011680483818,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 2560,
+              "review_shape": [
+                84,
+                84
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 0.0796,
+              "rim_peak_fraction": 0.97931,
+              "weak_support_fraction": 0.05703,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 1.9747,
+              "attention_p90": 0.2848
+            }
+          },
+          "export_score": 0.993,
+          "priority": {
+            "high_n": 256,
+            "high_bad": 0,
+            "rest_n": 2304,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 2560,
+          "coverage": 1.0,
+          "p50": 0.643,
+          "p90": 2.051,
+          "within_1vox": 0.6398,
+          "score": 0.9858,
+          "wrong_sheet": 0.0,
+          "seconds": 0.0075,
+          "selected_xyz_sha256": "8b7ebfdcd9bc0f272fb40c9a505904a014cbb99f0f23242b1edfb97e3af8b453"
+        },
+        "vc": {
+          "cells": 2560,
+          "coverage": 1.0,
+          "p50": 1.813,
+          "p90": 5.423,
+          "within_1vox": 0.3426,
+          "score": 0.7896,
+          "wrong_sheet": 0.0602,
+          "seconds": 45.14559,
+          "selected_xyz_sha256": "cbe680defab950d770ee9d0b355b1d8edbf83b16706779dcb0f98af6f3643a95"
+        }
+      }
+    },
+    {
+      "name": "PHerc0139_outline_08",
+      "scroll": "PHerc0139",
+      "outline": 8,
+      "cells": 2080,
+      "methods": {
+        "papyrus": {
+          "cells": 2080,
+          "coverage": 0.9976,
+          "p50": 0.855,
+          "p90": 3.41,
+          "within_1vox": 0.549,
+          "score": 0.9133,
+          "wrong_sheet": 0.026,
+          "seconds": 0.51169,
+          "selected_xyz_sha256": "336a52a289db812c8a34d7f958775b8fb3757eb4a98108f13ca98b7c2583992e",
+          "run": {
+            "seconds": 0.511691402643919,
+            "prepare_s": 0.006720410659909248,
+            "profile_s": 0.47319781593978405,
+            "fit_s": 0.03177317604422569,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 2080,
+              "review_shape": [
+                80,
+                52
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 2.462,
+              "rim_peak_fraction": 0.71202,
+              "weak_support_fraction": 0.05288,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 11.9555,
+              "attention_p90": 0.3091
+            }
+          },
+          "export_score": 0.9133,
+          "priority": {
+            "high_n": 208,
+            "high_bad": 23,
+            "rest_n": 1872,
+            "rest_bad": 31
+          }
+        },
+        "plate": {
+          "cells": 2080,
+          "coverage": 1.0,
+          "p50": 0.701,
+          "p90": 3.343,
+          "within_1vox": 0.5894,
+          "score": 0.9286,
+          "wrong_sheet": 0.0087,
+          "seconds": 0.00672,
+          "selected_xyz_sha256": "acaec990c8f5534bf44248352c0871f1269c083dc1d8c4065d6ef62790b0bf83"
+        },
+        "vc": {
+          "cells": 2080,
+          "coverage": 0.9894,
+          "p50": 2.235,
+          "p90": 7.06,
+          "within_1vox": 0.25,
+          "score": 0.7077,
+          "wrong_sheet": 0.1288,
+          "seconds": 36.06792,
+          "selected_xyz_sha256": "44230b04e7f5aed4e191d488032d3d91e05c4c1141c339cd4682d0d7b6bb9009"
+        }
+      }
+    },
+    {
+      "name": "PHerc0139_outline_09",
+      "scroll": "PHerc0139",
+      "outline": 9,
+      "cells": 1968,
+      "methods": {
+        "papyrus": {
+          "cells": 1968,
+          "coverage": 1.0,
+          "p50": 0.725,
+          "p90": 2.218,
+          "within_1vox": 0.627,
+          "score": 0.9846,
+          "wrong_sheet": 0.0,
+          "seconds": 1.08779,
+          "selected_xyz_sha256": "131eea4d909ee6e2eb963580884a5862d46b5123c6e68eeda5c712750c710047",
+          "run": {
+            "seconds": 1.0877938382327557,
+            "prepare_s": 0.005394395440816879,
+            "profile_s": 1.0356369968503714,
+            "fit_s": 0.04676244594156742,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 1968,
+              "review_shape": [
+                88,
+                76
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 0.2751,
+              "rim_peak_fraction": 0.9447,
+              "weak_support_fraction": 0.02287,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 6.3067,
+              "attention_p90": 0.2512
+            }
+          },
+          "export_score": 0.9846,
+          "priority": {
+            "high_n": 197,
+            "high_bad": 0,
+            "rest_n": 1771,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 1968,
+          "coverage": 1.0,
+          "p50": 0.563,
+          "p90": 2.65,
+          "within_1vox": 0.6662,
+          "score": 0.9633,
+          "wrong_sheet": 0.0,
+          "seconds": 0.00539,
+          "selected_xyz_sha256": "f6d6f79db5772d2b203e831047048cd0d951d8faa7eff2d9cc5be7899e0e6704"
+        },
+        "vc": {
+          "cells": 1968,
+          "coverage": 1.0,
+          "p50": 1.153,
+          "p90": 4.619,
+          "within_1vox": 0.4639,
+          "score": 0.8674,
+          "wrong_sheet": 0.0051,
+          "seconds": 24.64627,
+          "selected_xyz_sha256": "8ab256f8c6fa4be039434fe698180c00a0d164a01b646cab70a297c831eead48"
+        }
+      }
+    },
+    {
+      "name": "PHerc0139_outline_10",
+      "scroll": "PHerc0139",
+      "outline": 10,
+      "cells": 1824,
+      "methods": {
+        "papyrus": {
+          "cells": 1824,
+          "coverage": 1.0,
+          "p50": 0.566,
+          "p90": 1.878,
+          "within_1vox": 0.7144,
+          "score": 0.9833,
+          "wrong_sheet": 0.0,
+          "seconds": 0.69256,
+          "selected_xyz_sha256": "c8e548d80865716cf25942e75fdc0950682e2c4acaf4a5ba7872e9bb5b2c1ea7",
+          "run": {
+            "seconds": 0.6925556715577841,
+            "prepare_s": 0.0060194749385118484,
+            "profile_s": 0.6372190359979868,
+            "fit_s": 0.04931716062128544,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 1824,
+              "review_shape": [
+                84,
+                64
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": -0.6665,
+              "rim_peak_fraction": 0.9589,
+              "weak_support_fraction": 0.0,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 4.0963,
+              "attention_p90": 0.1863
+            }
+          },
+          "export_score": 0.9833,
+          "priority": {
+            "high_n": 183,
+            "high_bad": 0,
+            "rest_n": 1641,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 1824,
+          "coverage": 1.0,
+          "p50": 0.526,
+          "p90": 3.138,
+          "within_1vox": 0.6234,
+          "score": 0.9394,
+          "wrong_sheet": 0.0,
+          "seconds": 0.00602,
+          "selected_xyz_sha256": "3b7d40135037b8c92b0b67f72d793d949df0b106b59b2e6197a218cee6280441"
+        },
+        "vc": {
+          "cells": 1824,
+          "coverage": 1.0,
+          "p50": 1.112,
+          "p90": 4.359,
+          "within_1vox": 0.4786,
+          "score": 0.8638,
+          "wrong_sheet": 0.0132,
+          "seconds": 21.43728,
+          "selected_xyz_sha256": "60f6c48ec06e0dba5e88c6135a6fe0e1827191c6216e3e6a2256c497584d806a"
+        }
+      }
+    },
+    {
+      "name": "PHerc0211_outline_01",
+      "scroll": "PHerc0211",
+      "outline": 1,
+      "cells": 4208,
+      "methods": {
+        "papyrus": {
+          "cells": 4208,
+          "coverage": 1.0,
+          "p50": 0.914,
+          "p90": 3.566,
+          "within_1vox": 0.5304,
+          "score": 0.9135,
+          "wrong_sheet": 0.0107,
+          "seconds": 1.15049,
+          "selected_xyz_sha256": "a445ed666ba61508c9fbee91c87be5a9f909a9f40be6bd5eb9cd94ea769d94a2",
+          "run": {
+            "seconds": 1.1504928916692734,
+            "prepare_s": 0.014921238645911217,
+            "profile_s": 0.987098840996623,
+            "fit_s": 0.14847281202673912,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 4208,
+              "review_shape": [
+                114,
+                104
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": -0.0554,
+              "rim_peak_fraction": 0.9511,
+              "weak_support_fraction": 0.00523,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 8.2556,
+              "attention_p90": 0.2818
+            }
+          },
+          "export_score": 0.9135,
+          "priority": {
+            "high_n": 421,
+            "high_bad": 26,
+            "rest_n": 3787,
+            "rest_bad": 19
+          }
+        },
+        "plate": {
+          "cells": 4208,
+          "coverage": 1.0,
+          "p50": 1.774,
+          "p90": 6.287,
+          "within_1vox": 0.3636,
+          "score": 0.7642,
+          "wrong_sheet": 0.0908,
+          "seconds": 0.01492,
+          "selected_xyz_sha256": "afaf05e5e3566c394fa7a3b2468077189a735d3ef965a3caa56e4fdee5ff321a"
+        },
+        "vc": {
+          "cells": 4208,
+          "coverage": 0.8154,
+          "p50": 1.866,
+          "p90": 7.531,
+          "within_1vox": 0.2904,
+          "score": 0.596,
+          "wrong_sheet": 0.2942,
+          "seconds": 42.98031,
+          "selected_xyz_sha256": "793df269ef9c7230c5280ed3419d872110de3a728b279039a1c7561d55e52dec"
+        }
+      }
+    },
+    {
+      "name": "PHerc0211_outline_02",
+      "scroll": "PHerc0211",
+      "outline": 2,
+      "cells": 2464,
+      "methods": {
+        "papyrus": {
+          "cells": 2464,
+          "coverage": 1.0,
+          "p50": 1.003,
+          "p90": 4.873,
+          "within_1vox": 0.4992,
+          "score": 0.8659,
+          "wrong_sheet": 0.039,
+          "seconds": 1.13946,
+          "selected_xyz_sha256": "93cc47f436652ccb9b2c592d2443f4866daae0b2e89dd9870ee50f5b154727d8",
+          "run": {
+            "seconds": 1.1394639313220978,
+            "prepare_s": 0.007698254659771919,
+            "profile_s": 1.0489132795482874,
+            "fit_s": 0.08285239711403847,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 2464,
+              "review_shape": [
+                98,
+                98
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 0.6298,
+              "rim_peak_fraction": 0.88739,
+              "weak_support_fraction": 0.02516,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 6.2533,
+              "attention_p90": 0.2733
+            }
+          },
+          "export_score": 0.8659,
+          "priority": {
+            "high_n": 247,
+            "high_bad": 53,
+            "rest_n": 2217,
+            "rest_bad": 43
+          }
+        },
+        "plate": {
+          "cells": 2464,
+          "coverage": 0.9935,
+          "p50": 0.846,
+          "p90": 6.103,
+          "within_1vox": 0.5325,
+          "score": 0.8077,
+          "wrong_sheet": 0.0901,
+          "seconds": 0.0077,
+          "selected_xyz_sha256": "d1e5908f0d2a433dcbb95667b3975c881d55a9a7bce4fcfd6b388eea5d9e4542"
+        },
+        "vc": {
+          "cells": 2464,
+          "coverage": 0.6595,
+          "p50": 1.548,
+          "p90": 4.913,
+          "within_1vox": 0.2435,
+          "score": 0.5489,
+          "wrong_sheet": 0.3701,
+          "seconds": 33.40345,
+          "selected_xyz_sha256": "d3a61a20eb1bd11601c74ed7bbc3b065f7cba521772caab46eb1a6211925fcd5"
+        }
+      }
+    },
+    {
+      "name": "PHerc0211_outline_03",
+      "scroll": "PHerc0211",
+      "outline": 3,
+      "cells": 2790,
+      "methods": {
+        "papyrus": {
+          "cells": 2790,
+          "coverage": 1.0,
+          "p50": 0.692,
+          "p90": 2.445,
+          "within_1vox": 0.6215,
+          "score": 0.9692,
+          "wrong_sheet": 0.0,
+          "seconds": 0.75163,
+          "selected_xyz_sha256": "1a7cb2344409d734be70870e70fd6966fb78407ef1efbdcd1b074ef09d105d98",
+          "run": {
+            "seconds": 0.7516314890235662,
+            "prepare_s": 0.007650801911950111,
+            "profile_s": 0.6777457669377327,
+            "fit_s": 0.06623492017388344,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 2790,
+              "review_shape": [
+                79,
+                79
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": -0.0342,
+              "rim_peak_fraction": 0.92495,
+              "weak_support_fraction": 0.00968,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 6.8965,
+              "attention_p90": 0.2004
+            }
+          },
+          "export_score": 0.9692,
+          "priority": {
+            "high_n": 279,
+            "high_bad": 0,
+            "rest_n": 2511,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 2790,
+          "coverage": 1.0,
+          "p50": 1.401,
+          "p90": 5.003,
+          "within_1vox": 0.4168,
+          "score": 0.8352,
+          "wrong_sheet": 0.0527,
+          "seconds": 0.00765,
+          "selected_xyz_sha256": "424a5d0b750bd40eded18e680599db54dcaf4f1aba95d8d008d4682643c35c29"
+        },
+        "vc": {
+          "cells": 2790,
+          "coverage": 0.8742,
+          "p50": 2.004,
+          "p90": 8.206,
+          "within_1vox": 0.2921,
+          "score": 0.6093,
+          "wrong_sheet": 0.2703,
+          "seconds": 22.31966,
+          "selected_xyz_sha256": "aa5415d7d0f3f2e0302d0a5dd71a2dfb566971473db223e87f0c003c1dc54846"
+        }
+      }
+    },
+    {
+      "name": "PHerc0211_outline_04",
+      "scroll": "PHerc0211",
+      "outline": 4,
+      "cells": 2601,
+      "methods": {
+        "papyrus": {
+          "cells": 2601,
+          "coverage": 1.0,
+          "p50": 0.897,
+          "p90": 2.424,
+          "within_1vox": 0.544,
+          "score": 0.965,
+          "wrong_sheet": 0.0008,
+          "seconds": 0.88531,
+          "selected_xyz_sha256": "3867bad40c11f3e6a467654020850cba9ded0370977d4b85a122cd150962a985",
+          "run": {
+            "seconds": 0.8853094689548016,
+            "prepare_s": 0.0101119764149189,
+            "profile_s": 0.7866245787590742,
+            "fit_s": 0.08857291378080845,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 2601,
+              "review_shape": [
+                97,
+                91
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 0.2604,
+              "rim_peak_fraction": 0.9017,
+              "weak_support_fraction": 0.01153,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 4.7202,
+              "attention_p90": 0.1863
+            }
+          },
+          "export_score": 0.965,
+          "priority": {
+            "high_n": 261,
+            "high_bad": 0,
+            "rest_n": 2340,
+            "rest_bad": 2
+          }
+        },
+        "plate": {
+          "cells": 2601,
+          "coverage": 1.0,
+          "p50": 0.816,
+          "p90": 3.302,
+          "within_1vox": 0.5598,
+          "score": 0.9198,
+          "wrong_sheet": 0.0211,
+          "seconds": 0.01011,
+          "selected_xyz_sha256": "9b8d5f91f3774c8cd51277cadeb7878dd9a8f74e024452cff82926bae8b435de"
+        },
+        "vc": {
+          "cells": 2601,
+          "coverage": 0.9489,
+          "p50": 1.398,
+          "p90": 5.345,
+          "within_1vox": 0.3883,
+          "score": 0.7769,
+          "wrong_sheet": 0.0988,
+          "seconds": 20.50991,
+          "selected_xyz_sha256": "415d8e02c2e8aea66c733294da68eb1630790f2a710ef962f6643045edbd4447"
+        }
+      }
+    },
+    {
+      "name": "PHerc0211_outline_05",
+      "scroll": "PHerc0211",
+      "outline": 5,
+      "cells": 1890,
+      "methods": {
+        "papyrus": {
+          "cells": 1890,
+          "coverage": 1.0,
+          "p50": 0.712,
+          "p90": 2.729,
+          "within_1vox": 0.609,
+          "score": 0.9619,
+          "wrong_sheet": 0.0,
+          "seconds": 0.66347,
+          "selected_xyz_sha256": "5e3743446766278cc47d291fe3f6b7b7d51024eec3cae42f36d9af40eb21f2c4",
+          "run": {
+            "seconds": 0.6634652875363827,
+            "prepare_s": 0.005049418658018112,
+            "profile_s": 0.6003793347626925,
+            "fit_s": 0.05803653411567211,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 1890,
+              "review_shape": [
+                70,
+                85
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 0.2536,
+              "rim_peak_fraction": 0.87291,
+              "weak_support_fraction": 0.09841,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 6.8505,
+              "attention_p90": 0.4659
+            }
+          },
+          "export_score": 0.9619,
+          "priority": {
+            "high_n": 189,
+            "high_bad": 0,
+            "rest_n": 1701,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 1890,
+          "coverage": 1.0,
+          "p50": 0.75,
+          "p90": 2.488,
+          "within_1vox": 0.5852,
+          "score": 0.9674,
+          "wrong_sheet": 0.0,
+          "seconds": 0.00505,
+          "selected_xyz_sha256": "d80d236e9df06ccdeca64ad7894c8b93c2427b7d691d9c8415da8487c3afdd12"
+        },
+        "vc": {
+          "cells": 1890,
+          "coverage": 0.9899,
+          "p50": 1.321,
+          "p90": 5.418,
+          "within_1vox": 0.4138,
+          "score": 0.8112,
+          "wrong_sheet": 0.0624,
+          "seconds": 19.2154,
+          "selected_xyz_sha256": "ebd494a5857fa32c92f36a0ed3bdea404301a3f56744c9203a870d4f42326279"
+        }
+      }
+    },
+    {
+      "name": "PHerc0211_outline_06",
+      "scroll": "PHerc0211",
+      "outline": 6,
+      "cells": 1449,
+      "methods": {
+        "papyrus": {
+          "cells": 1449,
+          "coverage": 1.0,
+          "p50": 0.817,
+          "p90": 3.281,
+          "within_1vox": 0.5707,
+          "score": 0.9351,
+          "wrong_sheet": 0.0014,
+          "seconds": 0.81153,
+          "selected_xyz_sha256": "9c7563749d6d23bd1e38829e34dba10bd09e88e881ae4355b951c1e31b3e30df",
+          "run": {
+            "seconds": 0.8115274887531996,
+            "prepare_s": 0.004119548946619034,
+            "profile_s": 0.753171743825078,
+            "fit_s": 0.05423619598150253,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 1449,
+              "review_shape": [
+                64,
+                88
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 0.0215,
+              "rim_peak_fraction": 0.82835,
+              "weak_support_fraction": 0.06073,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 5.1398,
+              "attention_p90": 0.3538
+            }
+          },
+          "export_score": 0.9351,
+          "priority": {
+            "high_n": 145,
+            "high_bad": 0,
+            "rest_n": 1304,
+            "rest_bad": 2
+          }
+        },
+        "plate": {
+          "cells": 1449,
+          "coverage": 1.0,
+          "p50": 0.654,
+          "p90": 3.236,
+          "within_1vox": 0.6046,
+          "score": 0.9333,
+          "wrong_sheet": 0.0041,
+          "seconds": 0.00412,
+          "selected_xyz_sha256": "da4a7222dd1026243b5def1a40bfe32454f8baf1eb9d0b0c9e2ca2f1659b057e"
+        },
+        "vc": {
+          "cells": 1449,
+          "coverage": 0.9993,
+          "p50": 0.95,
+          "p90": 4.391,
+          "within_1vox": 0.5079,
+          "score": 0.8677,
+          "wrong_sheet": 0.0283,
+          "seconds": 10.26059,
+          "selected_xyz_sha256": "749518eca2da85ae703dc735d91da941e002c745ba4e25cc95358a4bcbf4e0f2"
+        }
+      }
+    },
+    {
+      "name": "PHerc0211_outline_07",
+      "scroll": "PHerc0211",
+      "outline": 7,
+      "cells": 1440,
+      "methods": {
+        "papyrus": {
+          "cells": 1440,
+          "coverage": 1.0,
+          "p50": 1.197,
+          "p90": 3.69,
+          "within_1vox": 0.4264,
+          "score": 0.9058,
+          "wrong_sheet": 0.0062,
+          "seconds": 0.66202,
+          "selected_xyz_sha256": "7f3741776e72ebe86d52359593bcce2d34687253c37106d64e41705e4df70eaa",
+          "run": {
+            "seconds": 0.6620183791965246,
+            "prepare_s": 0.004044763743877411,
+            "profile_s": 0.6146486029028893,
+            "fit_s": 0.04332501254975796,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 1440,
+              "review_shape": [
+                67,
+                67
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": -0.1627,
+              "rim_peak_fraction": 0.77829,
+              "weak_support_fraction": 0.55069,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 4.3538,
+              "attention_p90": 0.6393
+            }
+          },
+          "export_score": 0.9058,
+          "priority": {
+            "high_n": 144,
+            "high_bad": 4,
+            "rest_n": 1296,
+            "rest_bad": 5
+          }
+        },
+        "plate": {
+          "cells": 1440,
+          "coverage": 1.0,
+          "p50": 1.017,
+          "p90": 4.406,
+          "within_1vox": 0.4951,
+          "score": 0.8774,
+          "wrong_sheet": 0.0215,
+          "seconds": 0.00404,
+          "selected_xyz_sha256": "89c0b74a3bef46db598e5b918c3093f9c8ea69ee547c61a9401c669be7625bd5"
+        },
+        "vc": {
+          "cells": 1440,
+          "coverage": 0.9743,
+          "p50": 1.67,
+          "p90": 5.298,
+          "within_1vox": 0.3542,
+          "score": 0.7804,
+          "wrong_sheet": 0.0715,
+          "seconds": 15.05988,
+          "selected_xyz_sha256": "789713b1e08725d33124fd98f5457186c53d9f028645d7242584dcc8ee6990d1"
+        }
+      }
+    },
+    {
+      "name": "PHerc0211_outline_08",
+      "scroll": "PHerc0211",
+      "outline": 8,
+      "cells": 1170,
+      "methods": {
+        "papyrus": {
+          "cells": 1170,
+          "coverage": 1.0,
+          "p50": 0.898,
+          "p90": 2.143,
+          "within_1vox": 0.5316,
+          "score": 0.982,
+          "wrong_sheet": 0.0,
+          "seconds": 0.47412,
+          "selected_xyz_sha256": "580c247fc788b3a7f75a679782aaeb68c5f15ba4002ba85919e94a6730fca402",
+          "run": {
+            "seconds": 0.4741244576871395,
+            "prepare_s": 0.003260405734181404,
+            "profile_s": 0.4445689879357815,
+            "fit_s": 0.026295064017176628,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 1170,
+              "review_shape": [
+                64,
+                43
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 0.7581,
+              "rim_peak_fraction": 0.93173,
+              "weak_support_fraction": 0.01026,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 4.6765,
+              "attention_p90": 0.1535
+            }
+          },
+          "export_score": 0.982,
+          "priority": {
+            "high_n": 117,
+            "high_bad": 0,
+            "rest_n": 1053,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 1170,
+          "coverage": 1.0,
+          "p50": 0.79,
+          "p90": 3.574,
+          "within_1vox": 0.5744,
+          "score": 0.9191,
+          "wrong_sheet": 0.0,
+          "seconds": 0.00326,
+          "selected_xyz_sha256": "27ff31bd5867221442b1b91800656c44103d73f38af3b1c159221a37188870f4"
+        },
+        "vc": {
+          "cells": 1170,
+          "coverage": 1.0,
+          "p50": 1.018,
+          "p90": 4.355,
+          "within_1vox": 0.4923,
+          "score": 0.8761,
+          "wrong_sheet": 0.0094,
+          "seconds": 14.62921,
+          "selected_xyz_sha256": "671b9e84e926be758eb34d9360f5f75b03cb073150de318b0a6532cf82a9aab5"
+        }
+      }
+    },
+    {
+      "name": "PHerc0211_outline_09",
+      "scroll": "PHerc0211",
+      "outline": 9,
+      "cells": 1107,
+      "methods": {
+        "papyrus": {
+          "cells": 1107,
+          "coverage": 0.9991,
+          "p50": 0.851,
+          "p90": 4.359,
+          "within_1vox": 0.5465,
+          "score": 0.8771,
+          "wrong_sheet": 0.028,
+          "seconds": 0.63385,
+          "selected_xyz_sha256": "1324305bdea6687f8b20f0907da3092393e2e21e2ef5876f69ea602ae67ffabe",
+          "run": {
+            "seconds": 0.6338535528630018,
+            "prepare_s": 0.003309328109025955,
+            "profile_s": 0.5920079201459885,
+            "fit_s": 0.038536304607987404,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 1107,
+              "review_shape": [
+                70,
+                61
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": -0.0682,
+              "rim_peak_fraction": 0.86943,
+              "weak_support_fraction": 0.10208,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 3.8975,
+              "attention_p90": 0.4352
+            }
+          },
+          "export_score": 0.8771,
+          "priority": {
+            "high_n": 111,
+            "high_bad": 4,
+            "rest_n": 996,
+            "rest_bad": 27
+          }
+        },
+        "plate": {
+          "cells": 1107,
+          "coverage": 0.9946,
+          "p50": 0.936,
+          "p90": 4.05,
+          "within_1vox": 0.5131,
+          "score": 0.8835,
+          "wrong_sheet": 0.028,
+          "seconds": 0.00331,
+          "selected_xyz_sha256": "6f6ecf82b47adedcf557cf044a767cc4221f64e8e4c4099f135ef2d9a3b419c9"
+        },
+        "vc": {
+          "cells": 1107,
+          "coverage": 0.7904,
+          "p50": 1.135,
+          "p90": 4.224,
+          "within_1vox": 0.3613,
+          "score": 0.6843,
+          "wrong_sheet": 0.2466,
+          "seconds": 11.49775,
+          "selected_xyz_sha256": "06b81b7837be72848794653ff60d55886c1f40b8729ef90b71c686342de1d76e"
+        }
+      }
+    },
+    {
+      "name": "PHerc0211_outline_10",
+      "scroll": "PHerc0211",
+      "outline": 10,
+      "cells": 1026,
+      "methods": {
+        "papyrus": {
+          "cells": 1026,
+          "coverage": 1.0,
+          "p50": 0.817,
+          "p90": 2.816,
+          "within_1vox": 0.5624,
+          "score": 0.9526,
+          "wrong_sheet": 0.0039,
+          "seconds": 0.56167,
+          "selected_xyz_sha256": "4bc6d3bb82204a8d675452c35812dcea280002692ca7955ead17d82073ac2db4",
+          "run": {
+            "seconds": 0.5616672299802303,
+            "prepare_s": 0.0029757190495729446,
+            "profile_s": 0.5258436482399702,
+            "fit_s": 0.03284786269068718,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 1026,
+              "review_shape": [
+                67,
+                52
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": -0.2644,
+              "rim_peak_fraction": 0.88283,
+              "weak_support_fraction": 0.0,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 2.5928,
+              "attention_p90": 0.1281
+            }
+          },
+          "export_score": 0.9526,
+          "priority": {
+            "high_n": 103,
+            "high_bad": 0,
+            "rest_n": 923,
+            "rest_bad": 4
+          }
+        },
+        "plate": {
+          "cells": 1026,
+          "coverage": 1.0,
+          "p50": 1.0,
+          "p90": 3.407,
+          "within_1vox": 0.5,
+          "score": 0.9235,
+          "wrong_sheet": 0.0039,
+          "seconds": 0.00298,
+          "selected_xyz_sha256": "9594a6ffa74fc9ee7b6cc7596fae558f60e2790203a6dbb70bca2fb7d524cbd9"
+        },
+        "vc": {
+          "cells": 1026,
+          "coverage": 0.999,
+          "p50": 1.169,
+          "p90": 4.129,
+          "within_1vox": 0.4561,
+          "score": 0.8597,
+          "wrong_sheet": 0.0273,
+          "seconds": 6.53726,
+          "selected_xyz_sha256": "3952e4bdd348b759cc8e86eba4443b2d0a5b76aa5d272cec635c2ce8b846ab37"
+        }
+      }
+    },
+    {
+      "name": "PHerc1447_outline_01",
+      "scroll": "PHerc1447",
+      "outline": 1,
+      "cells": 16832,
+      "methods": {
+        "papyrus": {
+          "cells": 16832,
+          "coverage": 0.9035,
+          "p50": 1.459,
+          "p90": 6.388,
+          "within_1vox": 0.3415,
+          "score": 0.7137,
+          "wrong_sheet": 0.1837,
+          "seconds": 5.56883,
+          "selected_xyz_sha256": "dd43a63f2ce622f7afd98573c555be1d82e75120c6302da3a8d5e559a32f2295",
+          "run": {
+            "seconds": 5.568828660994768,
+            "prepare_s": 0.08728398941457272,
+            "profile_s": 4.672068614512682,
+            "fit_s": 0.8094760570675135,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 16832,
+              "review_shape": [
+                212,
+                192
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": -0.0003,
+              "rim_peak_fraction": 0.38162,
+              "weak_support_fraction": 0.40471,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 55.8264,
+              "attention_p90": 0.6931
+            }
+          },
+          "export_score": 0.7137,
+          "priority": {
+            "high_n": 1684,
+            "high_bad": 843,
+            "rest_n": 15148,
+            "rest_bad": 2249
+          }
+        },
+        "plate": {
+          "cells": 16832,
+          "coverage": 0.8473,
+          "p50": 2.08,
+          "p90": 9.997,
+          "within_1vox": 0.2905,
+          "score": 0.5747,
+          "wrong_sheet": 0.3145,
+          "seconds": 0.08728,
+          "selected_xyz_sha256": "6efeb1656eb5acb71d9a8c467402a3af67a6ca3511d33969d0e300132cb6900e"
+        },
+        "vc": {
+          "cells": 16832,
+          "coverage": 0.5101,
+          "p50": 2.772,
+          "p90": 8.631,
+          "within_1vox": 0.1138,
+          "score": 0.3296,
+          "wrong_sheet": 0.5791,
+          "seconds": 288.00897,
+          "selected_xyz_sha256": "883899adbdfd1d1bef85f0c6f369d6c70ef669a343a6207cf0705566c2bf2a6b"
+        }
+      }
+    },
+    {
+      "name": "PHerc1447_outline_02",
+      "scroll": "PHerc1447",
+      "outline": 2,
+      "cells": 9856,
+      "methods": {
+        "papyrus": {
+          "cells": 9856,
+          "coverage": 0.9887,
+          "p50": 1.218,
+          "p90": 5.708,
+          "within_1vox": 0.4357,
+          "score": 0.8071,
+          "wrong_sheet": 0.0838,
+          "seconds": 3.3045,
+          "selected_xyz_sha256": "6bc7ed71a6614e641b069c4476a1daa97494c9bed2120fe65a31ff53b16f4de7",
+          "run": {
+            "seconds": 3.304500948637724,
+            "prepare_s": 0.04822583124041557,
+            "profile_s": 2.9073167499154806,
+            "fit_s": 0.34895836748182774,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 9856,
+              "review_shape": [
+                180,
+                180
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 1.118,
+              "rim_peak_fraction": 0.46238,
+              "weak_support_fraction": 0.32965,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 15.2179,
+              "attention_p90": 0.5756
+            }
+          },
+          "export_score": 0.8071,
+          "priority": {
+            "high_n": 986,
+            "high_bad": 265,
+            "rest_n": 8870,
+            "rest_bad": 561
+          }
+        },
+        "plate": {
+          "cells": 9856,
+          "coverage": 1.0,
+          "p50": 1.379,
+          "p90": 5.29,
+          "within_1vox": 0.4274,
+          "score": 0.8095,
+          "wrong_sheet": 0.0426,
+          "seconds": 0.04823,
+          "selected_xyz_sha256": "faa0e29d5faf5efb6263a47a6fee0b26d97ef13014f935fef63eec000a220991"
+        },
+        "vc": {
+          "cells": 9856,
+          "coverage": 0.6491,
+          "p50": 2.991,
+          "p90": 12.244,
+          "within_1vox": 0.1548,
+          "score": 0.3845,
+          "wrong_sheet": 0.5153,
+          "seconds": 127.62169,
+          "selected_xyz_sha256": "299b438f03fb9016afe2fcc6528d561a3318216f865da730957d7bcf08ca6750"
+        }
+      }
+    },
+    {
+      "name": "PHerc1447_outline_03",
+      "scroll": "PHerc1447",
+      "outline": 3,
+      "cells": 4960,
+      "methods": {
+        "papyrus": {
+          "cells": 4960,
+          "coverage": 1.0,
+          "p50": 0.875,
+          "p90": 2.953,
+          "within_1vox": 0.5448,
+          "score": 0.947,
+          "wrong_sheet": 0.0016,
+          "seconds": 0.99431,
+          "selected_xyz_sha256": "8e6b4c880912eedcc0663a6193f7e65b6933b42da43a551ce2fb6f07981b2a08",
+          "run": {
+            "seconds": 0.994313158094883,
+            "prepare_s": 0.015784090384840965,
+            "profile_s": 0.8807222116738558,
+            "fit_s": 0.09780685603618622,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 4960,
+              "review_shape": [
+                100,
+                100
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": -1.4149,
+              "rim_peak_fraction": 0.80933,
+              "weak_support_fraction": 0.00121,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 6.8021,
+              "attention_p90": 0.2687
+            }
+          },
+          "export_score": 0.947,
+          "priority": {
+            "high_n": 496,
+            "high_bad": 0,
+            "rest_n": 4464,
+            "rest_bad": 8
+          }
+        },
+        "plate": {
+          "cells": 4960,
+          "coverage": 1.0,
+          "p50": 1.334,
+          "p90": 3.754,
+          "within_1vox": 0.4192,
+          "score": 0.8957,
+          "wrong_sheet": 0.0004,
+          "seconds": 0.01578,
+          "selected_xyz_sha256": "906e58d0af74497e47b2e701edb56683df7b2a5291e8fd4054ff0451c5e233c8"
+        },
+        "vc": {
+          "cells": 4960,
+          "coverage": 1.0,
+          "p50": 2.07,
+          "p90": 6.781,
+          "within_1vox": 0.276,
+          "score": 0.7524,
+          "wrong_sheet": 0.1065,
+          "seconds": 77.70496,
+          "selected_xyz_sha256": "9d8d2ac36a3e72136032daf22e573017ccf75ff66308d64eb48295e06d09e1b6"
+        }
+      }
+    },
+    {
+      "name": "PHerc1447_outline_04",
+      "scroll": "PHerc1447",
+      "outline": 4,
+      "cells": 4624,
+      "methods": {
+        "papyrus": {
+          "cells": 4624,
+          "coverage": 0.9682,
+          "p50": 1.117,
+          "p90": 4.352,
+          "within_1vox": 0.4464,
+          "score": 0.8494,
+          "wrong_sheet": 0.0571,
+          "seconds": 1.31471,
+          "selected_xyz_sha256": "19fda110d0bd2556f5e7f362c05edd650b22ceaa73bca6cc27d522b947d4257f",
+          "run": {
+            "seconds": 1.3147125784307718,
+            "prepare_s": 0.019255442544817924,
+            "profile_s": 1.164061289280653,
+            "fit_s": 0.1313958466053009,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [
+              "More than 70% of the proposal has weak surface support"
+            ],
+            "stats": {
+              "filled_vertices": 4624,
+              "review_shape": [
+                124,
+                116
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 0.2939,
+              "rim_peak_fraction": 0.18658,
+              "weak_support_fraction": 0.93837,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 22.5503,
+              "attention_p90": 0.6625
+            }
+          },
+          "export_score": 0.0,
+          "priority": {
+            "high_n": 463,
+            "high_bad": 114,
+            "rest_n": 4161,
+            "rest_bad": 150
+          }
+        },
+        "plate": {
+          "cells": 4624,
+          "coverage": 0.9903,
+          "p50": 1.282,
+          "p90": 4.962,
+          "within_1vox": 0.4288,
+          "score": 0.8284,
+          "wrong_sheet": 0.0456,
+          "seconds": 0.01926,
+          "selected_xyz_sha256": "2c68341f27c8b370773c3f14064658960a27878579b9ed39abfce7dd905a30e2"
+        },
+        "vc": {
+          "cells": 4624,
+          "coverage": 0.8032,
+          "p50": 1.845,
+          "p90": 10.251,
+          "within_1vox": 0.2915,
+          "score": 0.542,
+          "wrong_sheet": 0.3672,
+          "seconds": 59.25499,
+          "selected_xyz_sha256": "7c6a87e06ce6459fd5ca4c25b48f1ea3a0a8c4fa878e4f50525667c2d2ab908e"
+        }
+      }
+    },
+    {
+      "name": "PHerc1447_outline_05",
+      "scroll": "PHerc1447",
+      "outline": 5,
+      "cells": 3360,
+      "methods": {
+        "papyrus": {
+          "cells": 3360,
+          "coverage": 1.0,
+          "p50": 0.934,
+          "p90": 2.825,
+          "within_1vox": 0.5292,
+          "score": 0.9493,
+          "wrong_sheet": 0.0,
+          "seconds": 0.9351,
+          "selected_xyz_sha256": "68e7f23c3e4139ef308a049e9186578221bce7d4a0942ae0dbbeac7045386e0e",
+          "run": {
+            "seconds": 0.9350971672683954,
+            "prepare_s": 0.00979074090719223,
+            "profile_s": 0.8377215396612883,
+            "fit_s": 0.08758488669991493,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 3360,
+              "review_shape": [
+                88,
+                108
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": -0.3949,
+              "rim_peak_fraction": 0.69515,
+              "weak_support_fraction": 0.07411,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 15.8598,
+              "attention_p90": 0.4048
+            }
+          },
+          "export_score": 0.9493,
+          "priority": {
+            "high_n": 336,
+            "high_bad": 0,
+            "rest_n": 3024,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 3360,
+          "coverage": 1.0,
+          "p50": 0.672,
+          "p90": 5.906,
+          "within_1vox": 0.592,
+          "score": 0.8562,
+          "wrong_sheet": 0.0911,
+          "seconds": 0.00979,
+          "selected_xyz_sha256": "48d0b08616a191292780d4b1187df9492c7bca2fddd1e41d3c1a92470beef832"
+        },
+        "vc": {
+          "cells": 3360,
+          "coverage": 0.6899,
+          "p50": 2.308,
+          "p90": 7.767,
+          "within_1vox": 0.1991,
+          "score": 0.4826,
+          "wrong_sheet": 0.3955,
+          "seconds": 22.61469,
+          "selected_xyz_sha256": "1b6d5b53d07d7261565744376b7b97e601dd50a3c943ffb1af575acbad76c634"
+        }
+      }
+    },
+    {
+      "name": "PHerc1447_outline_06",
+      "scroll": "PHerc1447",
+      "outline": 6,
+      "cells": 2576,
+      "methods": {
+        "papyrus": {
+          "cells": 2576,
+          "coverage": 1.0,
+          "p50": 0.776,
+          "p90": 2.076,
+          "within_1vox": 0.5858,
+          "score": 0.9869,
+          "wrong_sheet": 0.0,
+          "seconds": 0.70018,
+          "selected_xyz_sha256": "789a69f6f024ea2c485ad262bd8cbfa2995db06206cb5bbd477fc2383625e49b",
+          "run": {
+            "seconds": 0.7001823484897614,
+            "prepare_s": 0.007960537448525429,
+            "profile_s": 0.600867822766304,
+            "fit_s": 0.09135398827493191,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 2576,
+              "review_shape": [
+                80,
+                112
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": -0.591,
+              "rim_peak_fraction": 0.60761,
+              "weak_support_fraction": 0.37267,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 3.62,
+              "attention_p90": 0.5386
+            }
+          },
+          "export_score": 0.9869,
+          "priority": {
+            "high_n": 258,
+            "high_bad": 0,
+            "rest_n": 2318,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 2576,
+          "coverage": 1.0,
+          "p50": 0.464,
+          "p90": 1.589,
+          "within_1vox": 0.7224,
+          "score": 0.9934,
+          "wrong_sheet": 0.0,
+          "seconds": 0.00796,
+          "selected_xyz_sha256": "530c435d72c9cfb43a7392f4e1a8497b6cacee3b51fde0ac9ee212810114f3cc"
+        },
+        "vc": {
+          "cells": 2576,
+          "coverage": 1.0,
+          "p50": 1.183,
+          "p90": 5.129,
+          "within_1vox": 0.4713,
+          "score": 0.8287,
+          "wrong_sheet": 0.0505,
+          "seconds": 19.80389,
+          "selected_xyz_sha256": "11cce11fe4f173fdf14da7d8617c7de7df8ad072b2748cfe59c29bcbad7eb39f"
+        }
+      }
+    },
+    {
+      "name": "PHerc1447_outline_07",
+      "scroll": "PHerc1447",
+      "outline": 7,
+      "cells": 2560,
+      "methods": {
+        "papyrus": {
+          "cells": 2560,
+          "coverage": 0.9742,
+          "p50": 1.887,
+          "p90": 6.335,
+          "within_1vox": 0.3352,
+          "score": 0.7161,
+          "wrong_sheet": 0.116,
+          "seconds": 0.58525,
+          "selected_xyz_sha256": "b48f927ede838ae4dc0ef165ca1cc3a740c88198608d22094c7c5f28b73f54c4",
+          "run": {
+            "seconds": 0.5852471180260181,
+            "prepare_s": 0.0074212513864040375,
+            "profile_s": 0.5157511383295059,
+            "fit_s": 0.062074728310108185,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 2560,
+              "review_shape": [
+                84,
+                84
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 1.1276,
+              "rim_peak_fraction": 0.33385,
+              "weak_support_fraction": 0.47344,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 13.1247,
+              "attention_p90": 0.6702
+            }
+          },
+          "export_score": 0.7161,
+          "priority": {
+            "high_n": 256,
+            "high_bad": 68,
+            "rest_n": 2304,
+            "rest_bad": 229
+          }
+        },
+        "plate": {
+          "cells": 2560,
+          "coverage": 1.0,
+          "p50": 0.818,
+          "p90": 3.366,
+          "within_1vox": 0.5547,
+          "score": 0.9212,
+          "wrong_sheet": 0.0176,
+          "seconds": 0.00742,
+          "selected_xyz_sha256": "20e5cff7392aa7b2157a26de154bd7c23370c1b7965f87c1ff548b166c30fec9"
+        },
+        "vc": {
+          "cells": 2560,
+          "coverage": 0.9992,
+          "p50": 1.767,
+          "p90": 4.65,
+          "within_1vox": 0.3285,
+          "score": 0.8329,
+          "wrong_sheet": 0.0195,
+          "seconds": 35.71298,
+          "selected_xyz_sha256": "1b5b0fa9c22029a72e8a32c043457ccd7f751e576c21c24d7d6eef5c845e6703"
+        }
+      }
+    },
+    {
+      "name": "PHerc1447_outline_08",
+      "scroll": "PHerc1447",
+      "outline": 8,
+      "cells": 2080,
+      "methods": {
+        "papyrus": {
+          "cells": 2080,
+          "coverage": 1.0,
+          "p50": 0.93,
+          "p90": 3.127,
+          "within_1vox": 0.5236,
+          "score": 0.9484,
+          "wrong_sheet": 0.0,
+          "seconds": 0.36849,
+          "selected_xyz_sha256": "69a72f1420b5e8287156260bbecd98c35fe719d3235469cbe6ba8e413fa72d57",
+          "run": {
+            "seconds": 0.36848847195506096,
+            "prepare_s": 0.0064005013555288315,
+            "profile_s": 0.3248370736837387,
+            "fit_s": 0.03725089691579342,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 2080,
+              "review_shape": [
+                80,
+                52
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": -0.1166,
+              "rim_peak_fraction": 0.85769,
+              "weak_support_fraction": 0.03942,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 9.2429,
+              "attention_p90": 0.3659
+            }
+          },
+          "export_score": 0.9484,
+          "priority": {
+            "high_n": 208,
+            "high_bad": 0,
+            "rest_n": 1872,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 2080,
+          "coverage": 1.0,
+          "p50": 1.755,
+          "p90": 6.595,
+          "within_1vox": 0.3861,
+          "score": 0.7443,
+          "wrong_sheet": 0.1043,
+          "seconds": 0.0064,
+          "selected_xyz_sha256": "10e6b91bccaa17e8bf5d00cde6fb3aafdb8587a7b657933cdaa6afa6a67e60da"
+        },
+        "vc": {
+          "cells": 2080,
+          "coverage": 0.9971,
+          "p50": 3.81,
+          "p90": 8.634,
+          "within_1vox": 0.2635,
+          "score": 0.5317,
+          "wrong_sheet": 0.3019,
+          "seconds": 29.99128,
+          "selected_xyz_sha256": "342ceded03af2b399ae187b35c432ac3aa34ae8ab1539aa2bb5265868bf62555"
+        }
+      }
+    },
+    {
+      "name": "PHerc1447_outline_09",
+      "scroll": "PHerc1447",
+      "outline": 9,
+      "cells": 1968,
+      "methods": {
+        "papyrus": {
+          "cells": 1968,
+          "coverage": 1.0,
+          "p50": 1.282,
+          "p90": 4.011,
+          "within_1vox": 0.4045,
+          "score": 0.8947,
+          "wrong_sheet": 0.0,
+          "seconds": 0.52408,
+          "selected_xyz_sha256": "74fc8c9f05d1bc13d8e3a5efe6f13e5c0fb95044b35df21a3dc05105dbeaef89",
+          "run": {
+            "seconds": 0.5240802560001612,
+            "prepare_s": 0.005279170349240303,
+            "profile_s": 0.4603236299008131,
+            "fit_s": 0.058477455750107765,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 1968,
+              "review_shape": [
+                88,
+                76
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 0.0308,
+              "rim_peak_fraction": 0.54788,
+              "weak_support_fraction": 0.44563,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 11.7385,
+              "attention_p90": 0.578
+            }
+          },
+          "export_score": 0.8947,
+          "priority": {
+            "high_n": 197,
+            "high_bad": 0,
+            "rest_n": 1771,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 1968,
+          "coverage": 1.0,
+          "p50": 0.703,
+          "p90": 3.563,
+          "within_1vox": 0.5884,
+          "score": 0.9223,
+          "wrong_sheet": 0.0,
+          "seconds": 0.00528,
+          "selected_xyz_sha256": "a9c7c2790dbceaeeb08f15669e3d87f91a39351a59bd52f99938de5165a42e7a"
+        },
+        "vc": {
+          "cells": 1968,
+          "coverage": 1.0,
+          "p50": 1.198,
+          "p90": 5.152,
+          "within_1vox": 0.4477,
+          "score": 0.8262,
+          "wrong_sheet": 0.0376,
+          "seconds": 24.7186,
+          "selected_xyz_sha256": "aea8083f4643a47a65085374f1a1e6a8c6dc1ec9a4be9e3b7eb3a9494c7a468c"
+        }
+      }
+    },
+    {
+      "name": "PHerc1447_outline_10",
+      "scroll": "PHerc1447",
+      "outline": 10,
+      "cells": 1824,
+      "methods": {
+        "papyrus": {
+          "cells": 1824,
+          "coverage": 1.0,
+          "p50": 0.975,
+          "p90": 2.398,
+          "within_1vox": 0.5077,
+          "score": 0.9749,
+          "wrong_sheet": 0.0,
+          "seconds": 0.40877,
+          "selected_xyz_sha256": "124fa8ad3962f9159e24e5d12db6f920185a015d22be4034c830bd9b91a61628",
+          "run": {
+            "seconds": 0.4087670389562845,
+            "prepare_s": 0.005674457177519798,
+            "profile_s": 0.35397966764867306,
+            "fit_s": 0.04911291413009167,
+            "chunks_downloaded": 0,
+            "omitted_chunks": 0,
+            "flagged": [],
+            "stats": {
+              "filled_vertices": 1824,
+              "review_shape": [
+                84,
+                64
+              ],
+              "subdivision": [
+                1,
+                1
+              ],
+              "rim_offset_vox": 1.7427,
+              "rim_peak_fraction": 0.87894,
+              "weak_support_fraction": 0.00219,
+              "near_depth_limit_fraction": 0.0,
+              "fold_flags": 0,
+              "largest_offset_vox": 4.7488,
+              "attention_p90": 0.3
+            }
+          },
+          "export_score": 0.9749,
+          "priority": {
+            "high_n": 183,
+            "high_bad": 0,
+            "rest_n": 1641,
+            "rest_bad": 0
+          }
+        },
+        "plate": {
+          "cells": 1824,
+          "coverage": 1.0,
+          "p50": 0.648,
+          "p90": 2.638,
+          "within_1vox": 0.6201,
+          "score": 0.9672,
+          "wrong_sheet": 0.0,
+          "seconds": 0.00567,
+          "selected_xyz_sha256": "2c5c415ef0c6da615511196137b64f995aa8667d5af90bf1b9dafb27693a0a56"
+        },
+        "vc": {
+          "cells": 1824,
+          "coverage": 0.9457,
+          "p50": 1.818,
+          "p90": 7.53,
+          "within_1vox": 0.3322,
+          "score": 0.6765,
+          "wrong_sheet": 0.1946,
+          "seconds": 24.11313,
+          "selected_xyz_sha256": "1dba25d29cf2686f6c6592bc6fb0585eeee7573746221b2a8c26908c2ae5bdfc"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "mesh": "PHerc1447/segments/20251105093211-z_dbg_gen_00320/mesh/20251105093211-on-20250521151220-8.64um.tifxyz",
+    "hole": 5,
+    "cells": 1052
+  },
+  {
+    "mesh": "PHerc1447/segments/20250703034159-auto_grown_20250703034159599/mesh/20250703034159-on-20250521151220-8.64um.tifxyz",
+    "hole": 1,
+    "cells": 616
+  },
+  {
+    "mesh": "PHerc1447/segments/20251105093211-z_dbg_gen_00320/mesh/20251105093211-on-20250521151220-8.64um.tifxyz",
+    "hole": 6,
+    "cells": 310
+  },
+  {
+    "mesh": "PHerc1447/segments/20250502182142-auto_grown_20250502161324419/mesh/20250502182142-on-20250521151220-8.64um.tifxyz",
+    "hole": 4,
+    "cells": 289
+  },
+  {
+    "mesh": "PHerc1447/segments/20250502182456-auto_grown_20250502161202782/mesh/20250502182456-on-20250521151220-8.64um.tifxyz",
+    "hole": 11,
+    "cells": 210
+  },
+  {
+    "mesh": "PHerc1447/segments/20250502184658-auto_grown_20250502163923577/mesh/20250502184658-on-20250521151220-8.64um.tifxyz",
+    "hole": 5,
+    "cells": 161
+  },
+  {
+    "mesh": "PHerc1447/segments/20250703034159-auto_grown_20250703034159599/mesh/20250703034159-on-20250521151220-8.64um.tifxyz",
+    "hole": 15,
+    "cells": 160
+  },
+  {
+    "mesh": "PHerc1447/segments/20251105093211-z_dbg_gen_00320/mesh/20251105093211-on-20250521151220-8.64um.tifxyz",
+    "hole": 4,
+    "cells": 130
+  },
+  {
+    "mesh": "PHerc1447/segments/20250502182456-auto_grown_20250502161202782/mesh/20250502182456-on-20250521151220-8.64um.tifxyz",
+    "hole": 16,
+    "cells": 123
+  },
+  {
+    "mesh": "PHerc1447/segments/20250502205333-auto_grown_20250502181030065/mesh/20250502205333-on-20250521151220-8.64um.tifxyz",
+    "hole": 6,
+    "cells": 114
+  }
+]

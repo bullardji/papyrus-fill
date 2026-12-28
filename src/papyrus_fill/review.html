@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
+<title>Papyrus Fill · Review</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#192d30;--dim:#50656a;--rule:#d2dad8;--panel:#fff;--mint:#6ff2c2;--hot:#ee9944;--green:#00654e;--field:#10242b}
+body{background:#f3f5f2;margin:0;color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif}
+header{background:#10292e;color:#f4fcf9}
+.wrap{width:min(1450px,95%);margin:auto}
+.bar,.row,.line,.tools,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.bar{min-height:68px;justify-content:space-between;padding:12px 0}
+.brand{font-weight:650;letter-spacing:-.03em;font-size:21px;display:flex;gap:11px;align-items:center}
+.brand svg{color:var(--mint);width:36px}
+#scan{color:#bbd8d4;font:14px ui-monospace,monospace;letter-spacing:.02em;padding-left:17px;border-left:1px solid #4a686b;margin-left:6px}
+button,select{font:600 13px/1.35 system-ui,sans-serif;border:1px solid #bdcbc8;border-radius:7px;padding:8px 12px;color:var(--ink);background:#fff;cursor:pointer}
+button:hover,select:hover{background:#e6f4ed;border-color:#619785}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #079b80;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+#save{border-color:transparent;color:#102b2c;background:var(--mint);font-size:14px;padding:9px 15px}
+#save:hover{background:#b0ffdf}
+h1{font:600 clamp(24px,2.35vw,33px)/1.16 system-ui,sans-serif;letter-spacing:-.04em;margin:0 0 5px}
+h2{font-size:17px;font-weight:650;letter-spacing:-.02em;margin:0}
+h3{font:650 14px/1.5 system-ui,sans-serif;margin:0}
+p{margin:0}
+small,.explain,.hint{color:var(--dim);font-size:13px}
+.intro{padding:22px 0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#hold{font-size:14px;color:#7b370e;border-left:4px solid #de842c;margin:0 0 14px;background:#fff1de;padding:12px 16px}
+#hold:empty{display:none}
+#status{color:#d6e7e3;font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(315px,36%) minmax(460px,1fr);gap:16px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:17px;min-width:0;box-shadow:0 2px 3px #0b211809}
+.row,.line{justify-content:space-between}
+.panel>.row{margin-bottom:12px}
+.chip{font-size:12px;padding:4px 8px;border-radius:5px;background:#e5f1ec;color:#17604d}
+.canvas{border-radius:7px;overflow:hidden;background:var(--field)}
+canvas{display:block;cursor:crosshair;width:100%;height:100%;touch-action:none}
+#mapbox{aspect-ratio:1 / 1;display:grid;place-items:center;position:relative;max-height:540px}
+#map{width:100%;height:100%;min-width:0;min-height:0}
+.legend{font-size:12px;color:var(--dim);gap:8px;margin-top:10px}
+.linekey{height:3px;width:24px;display:inline-block;vertical-align:middle;border-radius:1px;margin-right:5px;background:#119d78}
+.shade{height:8px;flex:1;border-radius:3px;background:linear-gradient(90deg,#153c49,#3b8b8a,#f4bd5d,#e7643b)}
+.rim{background:#7d9299}
+.zero{background:repeating-linear-gradient(90deg,#b57028,#b57028 4px,#fff 4px,#fff 7px)}
+.dot{display:inline-block;height:9px;width:9px;border-radius:50%;background:#bf3d61;margin-right:4px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--rule);padding-top:13px;margin-top:14px}
+.stats span{display:block;font-size:12px;color:var(--dim)}
+.stats b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+#coord,#where,.num{font:13px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums}
+.slice{height:clamp(146px,18vh,224px);position:relative}
+section+.section{margin-top:13px;padding-top:11px;border-top:1px solid var(--rule)}
+.line{margin-bottom:6px;gap:12px}
+input[type=range]{accent-color:#047b60;width:min(43%,300px);min-width:95px;cursor:pointer}
+input[type=checkbox]{accent-color:var(--green);width:15px;height:15px;vertical-align:middle;margin:0 4px 2px 0}
+label{font-size:13px;white-space:nowrap}
+#focus{font-size:12px;padding:6px 10px}
+.tools{gap:8px}
+#controls{padding:11px 0;border-top:1px solid var(--rule);margin-top:13px;justify-content:space-between}
+.bottom{padding:13px 0 28px}
+#message{min-height:22px;font-size:13px;color:#234f50;margin-top:7px}
+#pins{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+#pins:empty{display:none}
+#pins button{font:12px ui-monospace,monospace;background:#fff5f6;color:#852b43;border:1px solid #e6c5d1}
+details{border-top:1px solid var(--rule);margin-top:12px;padding-top:12px;font-size:13px;color:#3d5557}
+summary{font-weight:600;cursor:pointer}
+details p{margin:7px 0;max-width:95ch}
+footer{color:var(--dim);font-size:12px;padding:0 0 20px}
+[hidden]{display:none!important}
+@media(max-width:900px){.layout{grid-template-columns:1fr}#mapbox{max-height:none;max-width:465px;margin:auto}.intro{padding:15px 0}.panel{padding:14px}.section .num{font-size:12px}.bar{gap:9px}#scan{font-size:12px}.slice{height:176px}#status{display:none}.explain{font-size:13px}}
+@media(max-width:460px){.wrap{width:94%}.brand{font-size:17px}.brand svg{width:26px}#scan{padding-left:9px;margin-left:0}#save{font-size:12px;padding:7px}.legend{gap:6px}h2{font-size:16px}#coord,#where{font-size:11px}.tools{gap:5px}button,select{padding:7px 9px}}
+#xyPanel{margin-top:15px}#xyPanel .canvas{background:#102329;text-align:center;min-height:150px;max-height:520px;overflow:auto}#xyImage{display:block;margin:auto;max-width:100%;max-height:480px;object-fit:contain}#xyPanel.actual .canvas{max-height:660px}#xyPanel.actual #xyImage{max-width:none;max-height:none}
+#flatToggle{margin-top:12px}#flatToggle button[aria-pressed="true"]{background:#17383c;color:#effbf6;border-color:#17383c}
+</style>
+<header>
+<div class="wrap bar">
+  <div class="brand"><svg viewBox="0 0 42 34" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M3 10Q12 1 20 8T39 6M3 18Q12 9 20 16T39 14M3 26Q12 17 20 24T39 22"/></svg>Papyrus Fill <span id="scan">Loading</span></div>
+  <div class="tools"><span id="status">Offline review</span><button id="save" disabled>Save pins ↓</button></div>
+</div>
+</header>
+<main class="wrap">
+<div class="intro"><div><h1>Review the proposed surface</h1><p class="explain">Pick a spot on the map. Compare both sections before placing a depth pin.</p></div><div class="tools"><span class="chip">Unverified draft</span><span id="size" class="num"></span></div></div>
+<div id="hold" role="alert"></div>
+<div class="layout">
+  <div class="panel">
+    <div class="row"><h2 id="mapTitle">Inspection priority</h2><button id="focus">Next hot spot →</button></div>
+    <div class="canvas" id="mapbox"><canvas id="map" tabindex="0" aria-label="Priority map. Use arrow keys to move the crosshair."></canvas></div>
+    <div id="flatToggle" class="tools" hidden><button id="priority" aria-pressed="true">Priority</button><button id="texture" aria-pressed="false">Flattened CT</button></div>
+    <div id="scale" class="legend">Lower <span class="shade"></span> Higher <span style="margin-left:8px"><i class="linekey rim"></i>Known rim</span></div>
+    <div class="stats"><div><span>Proposed vertices</span><b id="vertices"></b></div><div><span>Weak evidence</span><b id="weak"></b></div></div>
+    <p class="hint" id="mapNote" style="margin-top:9px">Higher values mark places to inspect first. This ranking is a guide for review.</p>
+  </div>
+  <div class="panel">
+    <div class="row"><h2>Normal sections</h2>
+      <div class="tools">
+        <select id="source" aria-label="Profile source"><option value="m7">M7 surface scores</option><option value="ct">Raw CT</option></select>
+        <select id="range" aria-label="Depth range"><option value="12">±12 voxels</option><option value="24" selected>±24 voxels</option><option value="48">±48 voxels</option><option value="120">±120 voxels</option></select>
+        <label><input type="checkbox" id="follow">Follow draft</label>
+      </div>
+    </div>
+    <section class="section"><div class="line"><h3>Along row <span class="num" id="rn"></span></h3><input id="row" type="range" aria-label="Row"></div><div class="canvas slice"><canvas id="a" aria-label="Cross-section along row. Click to set a depth."></canvas></div></section>
+    <section class="section"><div class="line"><h3>Along column <span class="num" id="cn"></span></h3><input id="col" type="range" aria-label="Column"></div><div class="canvas slice"><canvas id="b" aria-label="Cross-section along column. Click to set a depth."></canvas></div></section>
+    <div class="legend" style="justify-content:space-between"><span><i class="linekey"></i>Draft</span><span><i class="linekey zero"></i>Initial plate</span><span><i class="dot"></i>Depth pin</span><label><input type="checkbox" id="overlay" checked>Show lines</label></div>
+    <div class="line" id="controls"><span id="where"></span><span id="coord"></span></div>
+    <p class="hint" id="help">The vertical axis runs along each initial mesh normal. Dark gaps can mean missing evidence.</p>
+  </div>
+</div>
+<section class="panel" id="xyPanel" hidden>
+<div class="row"><h2>Axial CT section</h2><span id="axial" class="num"></span><button id="zoom">Actual pixels</button></div>
+<div class="canvas"><img id="xyImage" alt="XY slice through the proposed repair, with mesh intersections marked in mint"></div>
+<div class="legend"><span><i class="linekey"></i>Selected patch</span><span><i class="linekey rim"></i>Surrounding surface</span><span>· X increases to the right and Y down. This is the output mesh at the indicated Z.</span></div>
+</section>
+<div class="bottom"><div class="panel">
+ <div class="row"><div><h2>Depth pins <span class="chip" id="count">0</span></h2><p class="hint">Click a section to set the intended depth at an output vertex. Save the pins and rerun on the original input with <code>--pins pins.json</code>.</p></div><div class="tools"><button id="undo" disabled>Undo</button><button id="clear" disabled>Clear all</button></div></div>
+ <div id="pins"></div><div id="message" role="status">Reading the embedded profiles…</div>
+ <details><summary>What am I looking at?</summary>
+  <p>Each column of a section is a ray through the mesh in the direction of its initial normal. The two views cut across the same selected point at right angles in the mesh grid. The labels give the input grid row and column, then XYZ in the level-0 scan. They are zero-based.</p>
+  <p>The dashed line is a smooth interpolation from the known rim. The solid line is the candidate guided by M7. Look for sudden steps, a neighboring ridge taking over, or two plausible layers. Follow draft straightens the solid line by centering each profile on the proposed surface. Blank areas beyond the sampled range have no data.</p>
+  <p>The map gives higher priority to poor ridge support, unstable depths and distance from the rim. Weak evidence is the fraction of work cells with smoothed nearby ridge mass below 0.25. Check low-priority areas too. A strong ridge can still be the wrong layer.</p>
+  <p>With a coarse mesh the review uses a subdivided working grid. Pins snap to output vertices. Mark a depth only when confident. Pink dots show requested changes and the draft stays fixed until the next run. Select a pin below to remove it. Nothing is uploaded.</p>
+  <p>Use the arrow keys on the map or scroll over either section to move. Shift moves five output vertices. The M7 layer is a model prediction. Optional CT shows the scan within 32 voxels of the proposed depth. Cross-check decisions in VC3D before treating any region as traced.</p>
+ </details>
+</div></div>
+<noscript>Open this local file with JavaScript enabled to inspect the embedded sections.</noscript>
+</main>
+<footer class="wrap">Papyrus Fill · Vesuvius Challenge, CT Scans of Herculaneum Papyri · Public scan derivatives licensed CC BY-NC 4.0 · Surface predictions by the Vesuvius Challenge M7 team</footer>
+<script>
+"use strict";
+const data=/*__REVIEW_DATA__*/null;
+const $=s=>document.getElementById(s), [H,W]=data.shape, [sy,sx]=data.factors, [y0,x0]=data.origin;
+const state={y:0,x:0,history:[],pins:data.pins.map(p=>p.slice()),focus:-1};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), pct=x=>(100*x).toFixed(1)+'%';
+let field,spots,ready=false;
+async function unpack(k,Type){
+  const bytes=Uint8Array.from(atob(data[k]),c=>c.charCodeAt(0));
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return new Type(await new Response(stream).arrayBuffer());
+}
+function context(canvas){
+  const rect=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
+  canvas.width=Math.max(1,Math.round(rect.width*d));canvas.height=Math.max(1,Math.round(rect.height*d));
+  const g=canvas.getContext('2d');g.scale(d,d);return [g,rect.width,rect.height];
+}
+function path(g,color,width,points,dash=[]){
+  g.beginPath(); g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);
+  let pen=false;
+  for (let p of points){if(!p){pen=false;continue} if(!pen)g.moveTo(...p);else g.lineTo(...p);pen=true}
+  g.stroke();g.setLineDash([]);
+}
+function pin(g,x,y){
+  g.fillStyle='#ed5579';g.strokeStyle='#fff';g.lineWidth=1.6;g.beginPath();g.arc(x,y,4.8,0,Math.PI*2);g.fill();g.stroke()
+}
+function texture(width,height,color){
+  const el=document.createElement('canvas');el.width=width;el.height=height;
+  const g=el.getContext('2d'),im=g.createImageData(width,height);
+  for(let i=0;i<width*height;i++){const rgb=color(i);im.data.set(rgb,i*4);im.data[4*i+3]=255}
+  g.putImageData(im,0,0);return el;
+}
+function heat(i){
+  if(!field.region[i])return [15,32,40];
+  if(field.region[i]===1)return [75,94,103];
+  const colors=[[21,60,73],[59,139,138],[244,189,93],[231,100,59]];
+  let v=field.risk[i]/255*3,a=Math.min(2,Math.floor(v)),f=v-a;
+  return colors[a].map((x,j)=>x*(1-f)+f*colors[a+1][j]);
+}
+function paintMap(){
+  const [g,w,h]=context($('map'));
+  if(state.flat){
+    g.drawImage(field.flat,w/(2*W),h/(2*H),w*(W-1)/W,h*(H-1)/H);
+    g.drawImage(field.boundary,0,0,w,h);
+  }else g.drawImage(field.map,0,0,w,h);
+  const x=(state.x+.5)*w/W,y=(state.y+.5)*h/H;
+  for (let [col,line] of [['#07192299',3],['#fff',1]]){
+    path(g,col,line,[[0,y],[w,y]]);path(g,col,line,[[x,0],[x,h]]);
+  }
+  g.strokeStyle='white';g.lineWidth=2;g.beginPath();g.arc(x,y,6,0,2*Math.PI);g.stroke();
+  for(let [r,c] of state.pins)pin(g,(c+.5)*w/W,(r+.5)*h/H)
+}
+function section(axis){
+  const isRow=axis==='a',len=isRow?W:H,cur=isRow?state.x:state.y;
+  const index=k=>isRow?state.y*W+k:k*W+state.x;
+  const half=Number($('range').value),isCt=$('source').value==='ct',D=isCt?32:data.depth;
+  const follow=$('follow').checked, center=i=>follow?field.h[i]:0;
+  return {index,len,cur,D,isCt,half,center};
+}
+function paintSection(axis){
+  const {index,len,cur,D,isCt,half,center}=section(axis);
+  const [g,w,h]=context($(axis)),a=isCt?field.ct:field.m7;
+  const img=texture(len,2*half+1,j=>{
+    const col=j%len,row=Math.floor(j/len),i=index(col);
+    const off=Math.round(center(i)-(isCt?field.h[i]:0))+row-half;
+    if(!field.region[i]||Math.abs(off)>D)return [22,42,49];
+    const z=a[i*(2*D+1)+D+off];
+    const v=isCt?clamp((z-29)*1.7,0,255):z;
+    return [v*.94+5,v*.98+9,v*.99+11];
+  });
+  g.drawImage(img,0,0,w,h);
+  const py=(i,z)=>h*(.5+(z-center(i))/(2*half+1)),px=k=>(k+.5)*w/len;
+  if($('overlay').checked){
+    let start=[],trace=[],rim=[];
+    for(let k=0;k<len;k++){
+      let i=index(k),p=field.region[i]?[px(k),py(i,field.h[i])]:null;
+      trace.push(p);rim.push(field.region[i]===1?p:null);start.push(field.region[i]?[px(k),py(i,0)]:null);
+    }
+    path(g,'#f6b44b',1.7,start,[5,4]);path(g,'#061d20bb',3.6,trace);path(g,'#70ffd1',1.8,trace);path(g,'#b9cfdf',2.2,rim);
+  }
+  const x=px(cur);path(g,'#ffffffad',1,[[x,0],[x,h]],[4,3]);
+  for(let [r,c,z] of state.pins){
+    if((axis==='a'&&state.y===r)||(axis==='b'&&state.x===c))pin(g,px(axis==='a'?c:r),py(r*W+c,z));
+  }
+  g.font='11px ui-monospace,monospace';g.fillStyle='#0b2029ce';g.fillRect(4,4,39,18);g.fillRect(4,h-22,39,18);
+  g.fillStyle='#fdfffd';g.fillText('−'+half,10,17);g.fillText('+'+half,10,h-9);
+}
+function position(i,d){
+ const p=field.p,n=field.n;
+ $('coord').textContent='XYZ  '+[0,1,2].map(k=>(p[i*3+k]+n[i*3+k]*d).toFixed(1)).join('  ');
+ $('where').textContent='Depth '+(d>=0?'+':'')+d.toFixed(1)+' vx';
+}
+function paint(){
+ if(!ready)return;
+ $('rn').textContent=y0+state.y/sy;$('cn').textContent=x0+state.x/sx;
+ $('row').value=state.y;$('col').value=state.x;
+ const i=state.y*W+state.x;
+ position(i,field.h[i]);
+ if(!field.region[i]){$('where').textContent='Outside the mesh';$('coord').textContent=''}
+ paintMap();paintSection('a');paintSection('b');
+ $('help').textContent=($('follow').checked?'Zero follows the draft. ':'Zero is the initial plate. ')+($('source').value==='ct'?'Raw CT covers ±32 voxels around the draft.':'Bright ridges are M7 surface predictions.');
+}
+function go(y,x){
+ state.y=clamp(Math.round(y/sy)*sy,0,H-1);state.x=clamp(Math.round(x/sx)*sx,0,W-1);paint();
+}
+function nextSpot(){
+ if(!spots.length)return;
+ state.focus=(state.focus+1)%spots.length;let i=spots[state.focus];go(Math.floor(i/W),i%W);
+ $('message').textContent='Focus '+(state.focus+1)+' of '+spots.length+' · Review both directions at this location.';
+}
+function listPins(){
+ $('count').textContent=state.pins.length;$('undo').disabled=!state.history.length;$('clear').disabled=!state.pins.length;
+ $('save').disabled=false;
+ const parent=$('pins');parent.replaceChildren();
+ state.pins.forEach(([r,c,d],j)=>{
+   const b=document.createElement('button');b.textContent='r'+(y0+r/sy)+' c'+(x0+c/sx)+' · '+d.toFixed(1)+' vx ×';
+   b.title='Remove this pin';b.onclick=()=>change(state.pins.filter((_,k)=>k!==j));parent.append(b);
+ });
+}
+function change(pins){
+ if(pins.length>500){$('message').textContent='The limit is 500 pins per repair.';return}
+ state.history.push(state.pins);state.pins=pins;
+ listPins();paint();$('message').textContent='Pin set changed. Save and rerun to recalculate the surface.';
+}
+function ray(axis,event){
+ const box=$(axis).getBoundingClientRect(),{len,half,center,index}=section(axis);
+ const factor=axis==='a'?sx:sy;
+ const k=clamp(Math.round(((event.clientX-box.left)*len/box.width-.5)/factor)*factor,0,len-1);
+ const i=index(k), depth=center(i)+((event.clientY-box.top)/box.height-.5)*(2*half+1);
+ return {i,depth:Math.round(depth*2)/2};
+}
+async function start(){
+ $('scan').textContent=data.title;$('vertices').textContent=data.stats.filled_vertices.toLocaleString();
+ $('weak').textContent=pct(data.stats.weak_support_fraction);$('size').textContent=H+' × '+W+' review grid';
+ if(data.issues.length)$('hold').textContent='Export hold · '+data.issues.join(' · ');
+ if(!('DecompressionStream' in window))throw Error('This file needs a recent browser with DecompressionStream.');
+ field={};
+ await Promise.all(['m7','ct','h','risk','region','p','n'].filter(k=>data[k]).map(async k=>{field[k]=await unpack(k,['h','p','n'].includes(k)?Float32Array:Uint8Array)}));
+ field.map=texture(W,H,heat);
+ if(data.views){
+   field.flat=new Image();field.flat.src=data.views.flat;await field.flat.decode();
+   $('xyImage').src=data.views.xy;$('xyPanel').hidden=false;
+   $('axial').textContent='Z '+data.views.z+' · origin X '+data.views.x+'  Y '+data.views.y;
+   $('zoom').onclick=()=>{$('zoom').textContent=$('xyPanel').classList.toggle('actual')?'Fit to view':'Actual pixels'};
+   const overlay=document.createElement('canvas');overlay.width=W;overlay.height=H;
+   const g=overlay.getContext('2d');g.fillStyle='#67ffd8bb';
+   for(let i=0;i<H*W;i++)if(field.region[i]===2&&[-W,-1,1,W].some(d=>field.region[i+d]!==2))g.fillRect(i%W,Math.floor(i/W),1,1);
+   field.boundary=overlay;
+   $('flatToggle').hidden=false;
+   const setMode=flat=>{
+     state.flat=flat;$('scale').hidden=flat;
+     $('mapTitle').textContent=flat?'Flattened CT':'Inspection priority';
+     $('mapNote').textContent=flat?'The mint outline marks the gap. The texture averages three CT samples across the output mesh with local contrast enhancement.':'Higher values mark places to inspect first. This ranking is a guide for review.';
+     $('texture').setAttribute('aria-pressed',String(flat));$('priority').setAttribute('aria-pressed',String(!flat));paint();
+   };
+   $('texture').onclick=()=>setMode(true);$('priority').onclick=()=>setMode(false);
+ }
+ let possible=[];for(let i=0;i<W*H;i++){if(field.region[i]===2&&Math.floor(i/W)%sy===0&&(i%W)%sx===0)possible.push(i)}
+ possible.sort((a,b)=>field.risk[b]-field.risk[a]);
+ spots=[];for(let i of possible){if(spots.every(j=>Math.hypot(i%W-j%W,Math.floor(i/W)-Math.floor(j/W))>Math.min(H,W)*.13))spots.push(i);if(spots.length===12)break}
+ $('mapbox').style.aspectRatio=String(W/H);$('mapbox').style.maxWidth=(540*W/H)+'px';$('mapbox').style.marginInline='auto';
+ $('row').max=H-1;$('row').step=sy;$('col').max=W-1;$('col').step=sx;
+ $('source').options[1].disabled=!data.ct;
+ if(data.ct)$('source').value='ct';
+ $('follow').checked=data.stats.largest_offset_vox>20;
+ ready=true;listPins();nextSpot();
+ $('map').onclick=e=>{const b=e.currentTarget.getBoundingClientRect();go((e.clientY-b.top)*H/b.height-.5,(e.clientX-b.left)*W/b.width-.5)};
+ $('map').onkeydown=e=>{const d=e.shiftKey?5:1;const move={ArrowDown:[d*sy,0],ArrowUp:[-d*sy,0],ArrowRight:[0,d*sx],ArrowLeft:[0,-d*sx]}[e.key];if(move){e.preventDefault();go(state.y+move[0],state.x+move[1])}};
+ $('focus').onclick=nextSpot;
+ for(let k of ['source','range','follow','overlay'])$(k).onchange=paint;
+ $('row').oninput=e=>go(Number(e.target.value),state.x);$('col').oninput=e=>go(state.y,Number(e.target.value));
+ for(let axis of ['a','b']){
+  $(axis).onmousemove=e=>{let {i,depth}=ray(axis,e);if(field.region[i])position(i,depth)};
+  $(axis).onmouseleave=()=>{let i=state.y*W+state.x;if(field.region[i])position(i,field.h[i])};
+  $(axis).onclick=e=>{
+    let {i,depth}=ray(axis,e);
+    if(field.region[i]!==2||Math.abs(depth)>116||($('source').value==='ct'&&Math.abs(depth-field.h[i])>32)){
+      $('message').textContent='Place a pin inside the selected area and within the sampled depth range.';return;
+    }
+    const r=Math.floor(i/W),c=i%W;
+    go(r,c);change([...state.pins.filter(p=>p[0]!==r||p[1]!==c),[r,c,depth]]);
+  };
+  $(axis).addEventListener('wheel',e=>{e.preventDefault();const d=Math.sign(e.deltaY)*(e.shiftKey?5:1);go(state.y+(axis==='a'?d*sy:0),state.x+(axis==='b'?d*sx:0))},{passive:false});
+ }
+ $('clear').onclick=()=>change([]);
+ $('undo').onclick=()=>{if(state.history.length){state.pins=state.history.pop();listPins();paint();$('message').textContent='Last pin edit undone.'}};
+ $('save').onclick=()=>{
+   const payload={schema:'papyrus-fill/pins-1',patch:data.patch,pins:state.pins};
+   const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)+'\n'],{type:'application/json'}));
+   const a=document.createElement('a');a.href=url;a.download='pins.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ };
+ window.addEventListener('resize',paint);
+}
+start().catch(err=>{$('hold').textContent='Review could not load. '+err.message;console.error(err)});
+</script>
+</html>

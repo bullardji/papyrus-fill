@@ -1,0 +1,98 @@
+"""Self-contained review files. No scripts, images or data loaded from the network."""
+
+from __future__ import annotations
+
+import json
+import zlib
+from base64 import b64encode
+from pathlib import Path
+
+import numpy as np
+
+from .solver import DEPTH
+
+
+def read_pins(path, patch):
+    if path is None:
+        return []
+    obj = json.loads(Path(path).read_text())
+    if (
+        not isinstance(obj, dict)
+        or obj.get("schema") != "papyrus-fill/pins-1"
+        or obj.get("patch") != patch.fingerprint
+    ):
+        raise ValueError(
+            "Pins belong to another grid. Use the same original mesh and selection"
+        )
+    raw = obj.get("pins")
+    if not isinstance(raw, list) or len(raw) > 500:
+        raise ValueError("Expected a list of up to 500 [row, column, depth] pins")
+    for pin in raw:
+        if not (
+            isinstance(pin, list)
+            and len(pin) == 3
+            and all(type(x) is int for x in pin[:2])
+            and type(pin[2]) in (int, float)
+        ):
+            raise ValueError("Malformed pin. Use the JSON exported by the review page")
+        if any(coord % factor for coord, factor in zip(pin[:2], patch.factors)):
+            raise ValueError("Pins must align to an output mesh vertex")
+    return raw
+
+
+def extract_ct(result, volume):
+    """Aligned CT context ±32 voxels around the proposed depth on each ray."""
+    patch = result.patch
+    grid = patch.surface(result.height)
+    ct = volume.stack(grid, patch.n, np.arange(-32, 33))
+    ct[~(patch.known | patch.target)] = 0
+    if not np.isfinite(ct).all() or ct.min() < 0 or ct.max() > 255:
+        raise ValueError("The review expects 8-bit CT intensities")
+    return np.rint(ct).astype("u1")
+
+
+def encode(values, fmt):
+    blob = np.asarray(values, dtype=fmt).tobytes()
+    return b64encode(zlib.compress(blob, level=5)).decode("ascii")
+
+
+def write_review(
+    path,
+    result,
+    profiles,
+    *,
+    ct=None,
+    views=None,
+    pins=(),
+    title="Local patch",
+    issues=None,
+):
+    patch = result.patch
+    # Only embed scalar arrays and plain text. Escape markup even in a
+    # user-supplied title, and never expose a filesystem path in the page.
+    payload = {
+        "title": title,
+        "views": views,
+        "shape": list(patch.target.shape),
+        "origin": [int(s.start) for s in patch.box],
+        "factors": list(patch.factors),
+        "patch": patch.fingerprint,
+        "depth": DEPTH,
+        "pins": pins,
+        "stats": result.stats(),
+        "issues": result.export_issues() if issues is None else issues,
+        "m7": encode(profiles, "u1"),
+        "ct": encode(ct, "u1") if ct is not None else None,
+        "h": encode(result.height, "<f4"),
+        "p": encode(patch.p, "<f4"),
+        "n": encode(patch.n, "<f4"),
+        "risk": encode(np.rint(result.attention * 255), "u1"),
+        "region": encode(patch.known.astype("u1") + 2 * patch.target, "u1"),
+    }
+    template = Path(__file__).with_name("review.html").read_text(encoding="utf-8")
+    data = json.dumps(
+        payload, ensure_ascii=True, separators=(",", ":"), allow_nan=False
+    ).replace("<", "\\u003c")
+    Path(path).write_text(
+        template.replace("/*__REVIEW_DATA__*/null", data), encoding="utf-8"
+    )
