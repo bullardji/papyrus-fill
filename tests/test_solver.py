@@ -190,3 +190,68 @@ def test_open_boundary_extension_and_bridges(tmp_path):
     q_bet = res_bet.apply(pts2)
     assert np.array_equal(q_bet[k_bet], gt[k_bet])
     assert np.abs(q_bet[t_bet, 2] - gt[t_bet, 2]).mean() < 0.6
+
+
+def test_coarse_pitch_grow_and_extend_cli(tmp_path):
+    from conftest import zarr_array
+
+    from papyrus_fill.cli import main
+    from papyrus_fill.mesh import Mesh
+    from papyrus_fill.solver import grow
+    from papyrus_fill.volume import Volume
+
+    # Coarse VC3D scale=0.05 (pitch=20 vx/cell) curved sheet
+    h, w = 16, 14
+    y, x = np.mgrid[:h, :w]
+    xs = 30.0 + x * 20.0
+    ys = 30.0 + y * 20.0
+    zs = 140.0 + 14.0 * np.sin((ys - 30.0) / 90.0)
+    gt = np.stack([xs, ys, zs], axis=-1).astype("f4")
+
+    zz, yy, xx = np.ogrid[:280, :360, :320]
+    surf_z = 140.0 + 14.0 * np.sin((yy - 30.0) / 90.0)
+    sig = np.broadcast_to(
+        np.rint(248.0 * np.exp(-0.5 * ((zz - surf_z) / 1.55) ** 2)).astype("u1"),
+        (280, 360, 320),
+    )
+    arr = tmp_path / "coarse.zarr" / "0"
+    zarr_array(arr, sig, (64, 64, 64))
+    vol = Volume(arr, tmp_path / "cache")
+
+    # 1. Disconnected up + down extension on coarse pitch=20 triggers (3, 3) subdivision
+    sub = Mesh(gt[5:11].copy(), [0.05, 0.05], np.ones((6, w), bool))
+    padded, target = sub.pad(up=5, down=5)
+    assert padded.valid.shape == (h, w)
+    assert target[:5].all() and target[11:].all() and not target[5:11].any()
+    res = grow(padded.points, padded.valid, target, vol)
+    assert res.patch.factors == (3, 3)
+    q = res.apply(padded.points)
+    assert np.array_equal(q[5:11], gt[5:11])
+    assert np.abs(q[target, 2] - gt[target, 2]).mean() < 1.2
+
+    # 2. End-to-end `papyrus-fill extend` CLI writes a valid extended tifxyz + review.html
+    in_dir = tmp_path / "in.tifxyz"
+    sub.write_copy(in_dir, sub.points, np.zeros_like(sub.valid))
+    out_dir = tmp_path / "ext_out"
+    rc = main(
+        [
+            "extend",
+            str(in_dir),
+            "--up",
+            "5",
+            "--m7",
+            str(arr),
+            "--out",
+            str(out_dir),
+            "--cache",
+            str(tmp_path / "cache"),
+        ]
+    )
+    assert rc == 0
+    out_mesh = Mesh.read(out_dir / "draft.tifxyz")
+    assert out_mesh.valid.shape == (11, w)
+    assert out_mesh.valid.all()
+    assert np.array_equal(out_mesh.points[5:], gt[5:11])
+    assert np.abs(out_mesh.points[:5, :, 2] - gt[:5, :, 2]).mean() < 1.2
+    assert (out_dir / "review.html").exists()
+    assert (out_dir / "report.json").exists()

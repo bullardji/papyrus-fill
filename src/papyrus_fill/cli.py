@@ -102,7 +102,30 @@ def parser():
         default=25,
         help="Number of risk-ranked review checkpoints to suggest (default 25)",
     )
-    for a in (r, demo, rec):
+    ext = cmd.add_parser(
+        "extend",
+        help="Extend open edges of a tifxyz mesh outward into unmapped scroll volume",
+    )
+    ext.add_argument("mesh", type=Path, help="Input tifxyz folder, read only")
+    ext.add_argument(
+        "--m7",
+        help="M7 surface score Zarr array at level 0 or " + ", ".join(SCANS),
+    )
+    ext.add_argument("--up", type=int, default=0, help="Grid rows to grow above row 0")
+    ext.add_argument("--down", type=int, default=0, help="Grid rows to grow below last row")
+    ext.add_argument("--left", type=int, default=0, help="Grid cols to grow left of col 0")
+    ext.add_argument("--right", type=int, default=0, help="Grid cols to grow right of last col")
+    ext.add_argument(
+        "--ct",
+        help="8-bit CT array at level 0, or matching scan name (enables review + optional raw-CT solving)",
+    )
+    ext.add_argument(
+        "--use-ct",
+        action="store_true",
+        help="Fuse raw-CT multi-layer NCC slopes with M7 during solving (automatic when --m7 is omitted)",
+    )
+    ext.set_defaults(hole=None, mask=None, replace=False)
+    for a in (r, demo, rec, ext):
         a.add_argument(
             "--out",
             type=Path,
@@ -126,7 +149,7 @@ def parser():
             action="store_true",
             help="Also write a flagged mesh when automatic checks trigger a hold",
         )
-    for a in (r, demo):
+    for a in (r, demo, ext):
         a.add_argument(
             "--pins", type=Path, help="Apply a pins JSON file saved from review.html"
         )
@@ -158,7 +181,12 @@ def solve_one(args):
     ):
         raise ValueError("Place the cache outside the original tifxyz folder")
     mesh = Mesh.read(mesh_dir)
-    target = select(mesh.valid, hole=args.hole, mask=args.mask, replace=args.replace)
+    if args.action == "extend":
+        mesh, target = mesh.pad(
+            up=args.up, down=args.down, left=args.left, right=args.right
+        )
+    else:
+        target = select(mesh.valid, hole=args.hole, mask=args.mask, replace=args.replace)
     known = mesh.valid & ~target
     points = mesh.points.copy()
     points[~known] = -1
@@ -183,7 +211,7 @@ def solve_one(args):
             "CT and M7 arrays must have matching shapes in the same level-0 voxel frame"
         )
     review_depth = DEPTH
-    if is_enclosed(known, target):
+    if args.action != "extend" and is_enclosed(known, target):
         patch = prepare(points, known, target)
         pins = read_pins(args.pins, patch)
         print(f"Sampling {patch.target.sum():,} work cells on {label}", flush=True)
@@ -192,7 +220,7 @@ def solve_one(args):
         if evidence is not None:
             evidence.clear()
         result = solve(patch, profiles, ct_profiles=ct_prof, pins=pins)
-    elif overhang(known, target) <= 24:
+    elif args.action != "extend" and overhang(known, target) <= 24:
         patch = prepare_open(points, known, target)
         pins = read_pins(args.pins, patch)
         print(f"Sampling {patch.target.sum():,} work cells on {label}", flush=True)

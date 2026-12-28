@@ -87,6 +87,45 @@ class Mesh:
         }
         (d / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
 
+    def pad(self, *, up=0, down=0, left=0, right=0):
+        """Expand the UV grid outward and return (padded_mesh, target_mask)."""
+        pads = (up, down, left, right)
+        if any(not isinstance(n, int) or n < 0 for n in pads) or sum(pads) == 0:
+            raise ValueError(
+                "Specify at least one positive extension (--up/--down/--left/--right)"
+            )
+        h, w = self.valid.shape
+        nh, nw = h + up + down, w + left + right
+        pts = np.full((nh, nw, 3), -1.0, dtype=np.float32)
+        val = np.zeros((nh, nw), dtype=bool)
+        pts[up : up + h, left : left + w] = self.points
+        val[up : up + h, left : left + w] = self.valid
+        target = np.zeros((nh, nw), dtype=bool)
+        if up:
+            cols = np.any(self.valid, axis=0)
+            first = np.argmax(self.valid, axis=0)
+            for c in np.flatnonzero(cols & (first <= 24)):
+                target[: up + int(first[c]), left + c] = True
+        if down:
+            cols = np.any(self.valid, axis=0)
+            last = np.argmax(self.valid[::-1], axis=0)
+            for c in np.flatnonzero(cols & (last <= 24)):
+                target[up + h - int(last[c]) :, left + c] = True
+        if left:
+            rows = np.any(self.valid, axis=1)
+            first = np.argmax(self.valid, axis=1)
+            for r in np.flatnonzero(rows & (first <= 24)):
+                target[up + r, : left + int(first[r])] = True
+        if right:
+            rows = np.any(self.valid, axis=1)
+            last = np.argmax(self.valid[:, ::-1], axis=1)
+            for r in np.flatnonzero(rows & (last <= 24)):
+                target[up + r, left + w - int(last[r]) :] = True
+        target &= ~val
+        if not target.any():
+            raise ValueError("No valid boundary anchors on the requested side(s)")
+        return Mesh(pts, list(self.scale), val), target
+
 
 def enclosed(valid):
     """4-connected empty components. Open exterior padding is always excluded."""

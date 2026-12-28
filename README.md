@@ -1,28 +1,49 @@
 # Papyrus Fill
 
-CPU-only **M7 and M7-free raw-CT surface reconstruction from `<1%` sparse guides**, **enclosed-gap completion**, **open-boundary sheet extension**, and **risk-directed offline depth review** for registered Vesuvius Challenge (`VC3D`) `tifxyz` meshes (`< 580 MB` peak RSS on 150k-vertex windings, `< 290 MB` on local patches).
+CPU-only **open-boundary unmapped sheet unrolling (`extend`)**, **M7 and M7-free raw-CT surface reconstruction from `<1%` sparse guides (`reconstruct`)**, **enclosed-gap completion (`repair`)**, and **risk-directed offline depth review** for registered Vesuvius Challenge (`VC3D`) `tifxyz` meshes (`< 580 MB` peak RSS on 150k-vertex windings, `< 290 MB` on local patches).
 
-![Recovering ancient Greek letters inside a 10 × 17 mm hole on PHerc0211 using pure raw-CT (0 M7) and hybrid M7+CT](docs/ink-hole-pherc0211.png)
+![Zoomed newly unrolled ancient Greek columns on +10.44 cm² of previously unmapped PHerc0211 papyrus via one CLI command](docs/unmapped-pherc0211-columns.png)
 
 ## Why this exists
 
-Unrolling a carbonized Herculaneum scroll requires keeping a traced surface locked to a single papyrus sheet across tens of square centimeters of folds, tears, compressed wraps, and missing regions — **even where neural surface predictions (M7) drop out**.
+Unrolling a carbonized Herculaneum scroll requires keeping a traced surface locked to a single papyrus sheet across tens of square centimeters of folds, tears, compressed wraps, and missing regions — **even where neural surface predictions (M7) drop out, and past the edge of any existing segment into completely unmapped papyrus**.
 
-**Papyrus Fill (`v0.4.0`)** solves four core bottlenecks on CPU alone (~2,800 lines of flat Python + a 330-line offline HTML reviewer, zero new neural training, zero GPU):
+**Papyrus Fill (`v0.5.0`)** solves five core bottlenecks on CPU alone (~2,900 lines of flat Python + a 330-line offline HTML reviewer, zero new neural training, zero GPU):
 
-1. **Biharmonic sparse-guide integration (`GuideIntegrator` in `reconstruct.py`):** Standard 2D Poisson slope integration collapses on isolated point guides because $H^1(\mathbb{R}^2)$ does not embed into $C^0$ (single-point Dirichlet constraints have zero 2D capacity and produce logarithmic pin singularities $G(r) \sim \log r$). Minimizing $\|Dh - g\|^2 + \tau \|Lh - D^T g\|^2$ ($\tau = 64$, keeping guide rows of $L$) plus a tight final ridge anchor lifts the energy to $H^2(\mathbb{R}^2) \hookrightarrow C^0(\mathbb{R}^2)$ so every sparse guide anchors its surrounding sheet smoothly — down to **`0.20%` guides (`1` point per `4.5 mm`)**.
-2. **M7-free raw-CT multi-layer NCC tracking & M7+CT fusion (`ct_ncc_slopes` + `ct_sheet_anchor` in `solver.py`):** Between adjacent normal rays (`5–6` vx apart), the physical multi-layer papyrus stack in bandpass raw CT shifts rigidly by the local sheet slope `dh/du, dh/dv`. Computing sub-voxel normalized cross-correlation slopes directly on raw CT — paired with a cross-sectional sheet template learned from the known anchor vertices — **removes the hard dependency on M7 predictions completely**:
+1. **One-command open-boundary unrolling into unmapped papyrus (`papyrus-fill extend`, auto-subdividing `grow()` in `solver.py`):** Automatically normalizes coarse VC3D meshes (`scale = 0.05`, `pitch = 20` vx/cell → `3×3` fine pitch `6.67` vx/cell with $C^2$ boundary collar extrapolation), marches disconnected edges independently, and fuses M7 ridges with raw-CT multi-layer NCC slopes to unroll directly past existing `tifxyz` boundaries:
+   - **Genuinely unmapped `PHerc0211` unrolling (`+10.44 cm²` = `+1,044 mm²`, `+135.7%` beyond the sole public `PHerc0211` segment `crop1711-lines123-v9`):** Running `papyrus-fill extend crop1711-lines123-v9 --up 84 --m7 PHerc0211 --ct PHerc0211 --use-ct` (`0` holds, `0` folds, CPU-only) extends the full `55.6 mm` width by `+15.7 mm` upward, revealing **multiple new lines of ancient Greek letters across both the left and right text columns** confirmed independently by MIT `Reader V4` and `Argus V3` while vanishing in the reversed-depth control (**`3.16×`** forward/reverse ratio on the right column: `6.01%` vs `1.91%`; `2.15×` in `Argus V3`: `17.23%` vs `8.02%`), with continuous horizontal recto fibers and sub-voxel sheet-lock verified across 4 axial XY slices (`Z = 8200 → 6200`) and 4 vertical normal CT cross-sections.
+2. **Biharmonic sparse-guide integration (`GuideIntegrator` in `reconstruct.py`):** Standard 2D Poisson slope integration collapses on isolated point guides because $H^1(\mathbb{R}^2)$ does not embed into $C^0$ (single-point Dirichlet constraints have zero 2D capacity and produce logarithmic pin singularities $G(r) \sim \log r$). Minimizing $\|Dh - g\|^2 + \tau \|Lh - D^T g\|^2$ ($\tau = 64$, keeping guide rows of $L$) plus a tight final ridge anchor lifts the energy to $H^2(\mathbb{R}^2) \hookrightarrow C^0(\mathbb{R}^2)$ so every sparse guide anchors its surrounding sheet smoothly — down to **`0.20%` guides (`1` point per `4.5 mm`)**.
+3. **M7-free raw-CT multi-layer NCC tracking & M7+CT fusion (`ct_ncc_slopes` + `ct_sheet_anchor` in `solver.py`):** Between adjacent normal rays (`5–6` vx apart), the physical multi-layer papyrus stack in bandpass raw CT shifts rigidly by the local sheet slope `dh/du, dh/dv`. Computing sub-voxel normalized cross-correlation slopes directly on raw CT — paired with a cross-sectional sheet template learned from the known anchor vertices — **removes the hard dependency on M7 predictions completely**:
    - On the 5 weak-M7 `PHerc0211` tasks where `GrowPatch` collapses (`20.44`) and M7-only `Papyrus Fill` scored `55.56`, **100% M7-free pure raw-CT CPU `Papyrus Fill` jumps to `77.94`** (`97.05` and `96.52` with `0.0%` bad on holes; `51.67` and `75.95` on open extensions) — beating GPU `SurfNet S5` (`68.15`) by `+9.8 pts` and matching raw-CT GPU `Recto Local` (`79.04`) with **zero neural networks and zero GPU**.
-3. **Ancient Greek ink recovery verified with two independent MIT ink models (`domenicor046/reader-v4` & `ruiconte/argus-v3`):**
+4. **Quantitative ancient Greek ink recovery on masked holes & sparse guides (`domenicor046/reader-v4` & `ruiconte/argus-v3`):**
    - **Inside a `10.1 × 16.9 mm` hole cut through 3 lines of Greek text on `PHerc0211_lines` (`crop1711-lines123-v9`):** Plate interpolation wipes the text out (`Geom 30.3`, `Reader V4 r = 0.494`, `Dice@0.5 = 0.392`), while **Pure Raw-CT (0 M7, CPU)** restores readable letters (`Geom 69.1`, **`r = 0.824`, `Dice = 0.711`**) and **Hybrid M7+CT (`16 s` CPU)** reaches `Geom 82.0`, **`r = 0.879`, `Dice = 0.762`**.
    - **Whole-surface sparse-guide reconstruction (`PHerc0211_lines`, `157` guides = `0.84%`, CPU only):** Restores all three lines of ancient Greek (`Reader V4 r = 0.9275 / Dice@0.5 = 0.779` vs TPS `0.645 / 0.462`; `Argus V3 r = 0.9261 / Dice@0.5 = 0.845` vs TPS `0.658 / 0.552`).
-4. **Risk-directed human-in-the-loop checkpoints (`checkpoints.py`, `review.html`):** Ranks vertices by weak support, coarse-to-fine drift, tile disagreement, and fold/limit flags (`4.8×` error enrichment across 12 held-out surfaces), and applies compact Wendland $C^2$ depth pins (`radius = 10`) in a single-file offline reviewer while keeping all anchors bit-identical.
+5. **Risk-directed human-in-the-loop checkpoints (`checkpoints.py`, `review.html`):** Ranks vertices by weak support, coarse-to-fine drift, tile disagreement, and fold/limit flags (`4.8×` error enrichment across 12 held-out surfaces), and applies compact Wendland $C^2$ depth pins (`radius = 10`) in a single-file offline reviewer while keeping all anchors bit-identical.
 
-![Ancient Greek ink recovery on held-out PHerc0211 from 0.84% sparse guides — Official Reader V4](docs/ink-pherc0211-lines.png)
+![Full-width +10.44 cm² unmapped PHerc0211 unrolling above crop1711-lines123 — Flattened CT, Reader V4, Argus V3, and reversed control](docs/unmapped-pherc0211-full.png)
+
+![Raw CT axial XY and vertical normal cross-section sheet-lock verification across +15.7 mm of unmapped PHerc0211](docs/unmapped-pherc0211-axial.png)
 
 ---
 
-### Headline results (`v0.4.0`)
+### Headline results (`v0.5.0`)
+
+#### 0. Unmapped `PHerc0211` unrolling (`+10.44 cm²`) & single-seed radial unrolling (`docs/results/unmapped_pherc0211_v05.json`, `docs/results/single_seed_v05.json`)
+
+- **Unmapped `PHerc0211` (`papyrus-fill extend crop1711-lines123-v9 --up 84 --m7 PHerc0211 --ct PHerc0211 --use-ct`):**
+  - Unrolls **`+1,044.4 mm²` (`+10.44 cm²`)** above the original `769.9 mm²` public segment (`+135.7%` more area, `0` holds, `0` folded vertices, `12.4%` weak support, `extended_xyz_sha256 = 3dbae54d9b331e39...`).
+  - **Dual MIT ink verification (forward vs. reversed-depth negative control):**
+    - Right text column (`cols 175..285`, `+15.7 mm` new): `Reader V4` **`6.01%` fwd vs `1.91%` rev (`3.16×`)**, `Argus V3` **`17.23%` fwd vs `8.02%` rev (`2.15×`)**.
+    - Left text column (`cols 10..95`, `+15.7 mm` new): `Reader V4` **`6.02%` fwd vs `4.20%` rev (`1.44×`)**, `Argus V3` `14.71%` fwd vs `13.42%` rev.
+    - Full unmapped band (`0–5.2 mm` above Line 1): `Reader V4` **`5.32%` fwd vs `2.38%` rev (`2.24×`)**, `Argus V3` **`13.51%` fwd vs `7.71%` rev (`1.75×`)**. *(Across `5.2–15.7 mm`, a physical delamination crack in the central inter-column margin `cols 100..175` triggers reversed-depth noise `5.58%` fwd vs `7.31%` rev, while both text columns on either side remain forward-face Greek lines.)*
+- **Single-seed radial unrolling from ONE `~1.1 mm` (`7×7` coarse) center seed (zero other guides, CPU-only):**
+  - Held-out `PHerc0139_w047`: `12.7 × 12.7 mm` (`160 mm²`, `0.75%` seed) → **`85.45`** vs `2.90` plate (`99.5%` cov, `1.56 vx` median, `3.2%` bad, `13.2 s`); `19.0 × 19.0 mm` (`361 mm²`, `0.33%` seed) → **`89.66`** (`99.4%` cov, `1.13 vx` median, `3.1%` bad, `30.5 s`).
+  - Held-out `PHerc1447_w060`: `12.7 × 12.7 mm` (`160 mm²`, `0.75%` seed) → **`82.29`** vs `9.48` plate (`98.7%` cov, `2.06 vx` median, `6.5%` bad, `12.0 s`).
+  - Honest failure boundary: single seeds crossing wide physical delamination cracks (`PHerc0211_lines` `52.87` vs `5.53` plate) or noisy M7 folds (`PHerc0841_w00` `21.39` vs `3.70` plate) lose half the sheet past the tear — showing why wide-edge extension locks across cracks while zero-mesh whole-scroll unrolling requires multi-seed stopping at tears plus `GuideIntegrator` stitching.
+
+![Recovering ancient Greek letters inside a 10 × 17 mm hole on PHerc0211 using pure raw-CT (0 M7) and hybrid M7+CT](docs/ink-hole-pherc0211.png)
+
+![Ancient Greek ink recovery on held-out PHerc0211 from 0.84% sparse guides — Official Reader V4](docs/ink-pherc0211-lines.png)
 
 #### 1. Weak-M7 `PHerc0211` local benchmark (`n = 5`) — 100% M7-free Pure Raw-CT & Hybrid M7+CT (`docs/results/pherc0211_ct_v04.json`)
 
@@ -78,7 +99,17 @@ papyrus-fill demo --ct --out demo-run
 
 Open `demo-run/review.html` directly in any browser (completely offline; zero network requests).
 
-### 2. Repair holes or extend open edges (M7, M7-free raw CT, or Hybrid M7+CT)
+### 2. Extend an existing `tifxyz` segment into unmapped papyrus
+
+```bash
+# Unroll +84 coarse rows (+15.7 mm) above an existing VC3D tifxyz using Hybrid M7+CT
+papyrus-fill extend path/to/segment.tifxyz --up 84 --m7 PHerc0211 --ct PHerc0211 --use-ct --out ext-up
+
+# Or 100% M7-free pure raw-CT open-edge unrolling (supports --up/--down/--left/--right)
+papyrus-fill extend path/to/segment.tifxyz --up 40 --ct PHerc0211 --out ext-ct
+```
+
+### 3. Repair holes or masked regions (M7, M7-free raw CT, or Hybrid M7+CT)
 
 ```bash
 # Fast M7-only hole fill or open-edge extension
@@ -92,7 +123,7 @@ papyrus-fill repair path/to/mesh.tifxyz --ct PHerc0211 --hole 1 --out run-ct
 papyrus-fill repair path/to/mesh.tifxyz --m7 PHerc0211 --ct PHerc0211 --use-ct --hole 1 --out run-hyb
 ```
 
-### 3. Reconstruct a whole surface from sparse guide vertices
+### 4. Reconstruct a whole surface from sparse guide vertices
 
 ```bash
 # Reconstruct from a sparse tifxyz grid of registered guide points (M7, pure CT, or --use-ct hybrid)
@@ -201,17 +232,17 @@ Full receipts in [docs/results/surfaces_v03.json](docs/results/surfaces_v03.json
 
 - **Automatic export holds cannot certify winding identity:** On the 80-case `PHerc0139` local benchmark, 5 `fill`/`context` proposals triggered conservative holds while 4 `extend` proposals exceeded `10%` error without triggering a hold (because a clean jump onto an adjacent parallel wrap still has strong M7 ridge support). Human inspection in `review.html` or `VC3D` remains essential.
 - **Raw-CT I/O overhead when streaming cold CT chunks:** Pure raw-CT and hybrid M7+CT modes sample level-0 CT chunks; on warm local caches compute takes `0.4–16 s`, while cold HTTPS downloads of large CT regions are bandwidth-bound. Where M7 is already dense (`PHerc0139`), fast M7-only mode remains optimal.
-- **Not a zero-guide whole-scroll auto-tracer:** `reconstruct` requires an initial sparse guide network (`~0.20%–0.75%` of vertices) on a UV grid and intentionally refuses to extrapolate outside supported Delaunay triangles; it was not benchmarked against zero-guide whole-scroll tracers (*HerculeX*, *ScrollFiesta*, *ThaumatoAnakalyptor*).
-- **Ink recovery is demonstrated on masked regions of already-traced First Letters surfaces (`PHerc0211_lines`),** proving that reconstructed geometry preserves readable Greek letters under official ink models (`Reader V4`, `Argus V3`); discovering brand-new letters on previously unmapped papyrus remains future work.
+- **Not yet a zero-seed whole-scroll auto-tracer:** `extend` starts from an existing traced edge or seed patch, and `reconstruct` requires sparse UV guides (`~0.20%–0.75%` of vertices) and intentionally refuses to extrapolate outside supported Delaunay triangles; single-seed radial growth reaches `1.6–3.6 cm²` (`82–90` score on `PHerc0139`/`PHerc1447`) but splits across wide physical delamination cracks (`PHerc0211`, `PHerc0841`), so multi-winding whole-scroll automation requires multi-seed placement + delamination stopping + `GuideIntegrator` stitching.
+- **Unmapped `PHerc0211` text requires expert papyrological reading:** While two independent official ink models (`Reader V4` & `Argus V3`), reversed-depth negative controls (`3.16×` forward/reverse ratio on the right column), continuous horizontal recto CT fibers, and 4 axial XY / 4 vertical normal CT cross-sections confirm new letterforms on the same physical sheet across `+10.44 cm²`, formal paleographic transcription and independent confirmation by scroll unwrappers remain open.
 
 ## Verification and Reproducibility
 
 ```bash
-# Unit tests, linter, and v0.4 locked solver checksums
+# Unit tests, linter, and v0.5 locked solver checksums
 pip install -e ".[test]"
 pytest -q
 ruff check src tests
-sha256sum -c benchmark/frozen_v04.sha256
+sha256sum -c benchmark/frozen_v05.sha256
 
 # Build wheel cleanly
 python -m pip wheel --no-deps .

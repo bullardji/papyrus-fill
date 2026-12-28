@@ -13,6 +13,7 @@ from .geometry import (
     Patch,
     adjust_with_pins,
     frame,
+    grid_pitch,
     is_enclosed,
     natural_plate,
     overhang,
@@ -486,120 +487,175 @@ def grow(
         raise ValueError("Select a nonempty target disjoint from the anchors")
     if not known.any() or not np.isfinite(points[known]).all():
         raise ValueError("Anchor coordinates must be finite")
-    r, c = np.nonzero(target)
-    if (np.ptp(r) + 1) * (np.ptp(c) + 1) > 180000:
-        raise ValueError(
-            "Select a nonempty local extension up to 180,000 grid positions including its bounding box"
+    try:
+        factors = tuple(max(1, round(d / 6.5)) for d in grid_pitch(points, known))
+    except ValueError:
+        factors = (1, 1)
+    sl_coarse = None
+    if max(factors) > 1:
+        col_c = known & (
+            ndi.distance_transform_edt(~target)
+            <= max(4, (collar + 6) // min(factors) + 2)
         )
-    P = np.where(known[..., None], points, 0.0).astype(np.float64)
-    active = known.copy()
-    remaining = target & ~active
-    support_full = np.zeros(known.shape, dtype=np.float64)
-    drift_full = np.zeros(known.shape, dtype=np.float64)
+        if not col_c.any():
+            col_c = known
+        rr, cc = np.nonzero(col_c | target)
+        sl_coarse = (
+            slice(max(0, int(rr.min()) - 2), min(known.shape[0], int(rr.max()) + 3)),
+            slice(max(0, int(cc.min()) - 2), min(known.shape[1], int(cc.max()) + 3)),
+        )
+        k_c, t_c = col_c[sl_coarse], target[sl_coarse]
+        p_c = np.where(k_c[..., None], points[sl_coarse], 0.0).astype(np.float64)
+        if not k_c.all():
+            # Extrapolate a 2-cell coarse collar smoothly so cubic zoom has zero boundary kink.
+            ring = ndi.binary_dilation(k_c, iterations=2) & ~k_c
+            if ring.any():
+                p_c = natural_plate(p_c, k_c, ring)
+            v_c = k_c | ring
+            if not v_c.all():
+                ix = ndi.distance_transform_edt(
+                    ~v_c, return_distances=False, return_indices=True
+                )
+                p_c = p_c[tuple(ix)]
+        shape_f = tuple((n - 1) * f + 1 for n, f in zip(k_c.shape, factors))
+        zoom = tuple(a / b for a, b in zip(shape_f, k_c.shape))
+        p_work = np.stack(
+            [ndi.zoom(p_c[..., i], zoom, order=3, mode="nearest") for i in range(3)],
+            axis=-1,
+        )
+        p_work[:: factors[0], :: factors[1]] = p_c
+        k_work = ndi.zoom(k_c.astype("f4"), zoom, order=1) > 0.9999
+        v_work = ndi.zoom((k_c | t_c).astype("f4"), zoom, order=1) > 0.9999
+        t_work = (ndi.zoom(t_c.astype("f4"), zoom, order=1) > 0.0001) & v_work & ~k_work
+        t_work[:: factors[0], :: factors[1]] = t_c
+    else:
+        p_work, k_work, t_work = points, known, target
+    if int(t_work.sum()) > 1_000_000:
+        raise ValueError("Extension exceeds 1,000,000 fine grid positions")
+    P = np.where(k_work[..., None], p_work, 0.0).astype(np.float64)
+    active = k_work.copy()
+    support_full = np.zeros(k_work.shape, dtype=np.float64)
+    drift_full = np.zeros(k_work.shape, dtype=np.float64)
     rim_fracs = []
     biases = []
 
-    while remaining.any():
-        dist_a = ndi.distance_transform_edt(~active)
-        dmin = float(dist_a[remaining].min())
-        front = remaining & (dist_a <= dmin + window)
-        commit_mask = (
-            front
-            if int(remaining.sum()) <= int(front.sum())
-            else remaining & (dist_a <= dmin + commit)
-        )
-        col_mask = active & (ndi.distance_transform_edt(~front) <= collar)
-        local_valid = col_mask | front
+    comp_labels, ncomp = ndi.label(t_work & ~active)
+    for comp_id in range(1, ncomp + 1):
+        remaining = comp_labels == comp_id
+        while remaining.any():
+            dist_a = ndi.distance_transform_edt(~active)
+            dmin = float(dist_a[remaining].min())
+            front = remaining & (dist_a <= dmin + window)
+            commit_mask = (
+                front
+                if int(remaining.sum()) <= int(front.sum())
+                else remaining & (dist_a <= dmin + commit)
+            )
+            col_mask = active & (ndi.distance_transform_edt(~front) <= collar)
+            local_valid = col_mask | front
+            if int(local_valid.sum()) > 200_000:
+                raise ValueError("Active extension ribbon exceeds 200,000 fine cells")
+            rr, cc = np.nonzero(local_valid)
+            sl = np.s_[
+                max(0, int(rr.min()) - 2) : min(k_work.shape[0], int(rr.max()) + 3),
+                max(0, int(cc.min()) - 2) : min(k_work.shape[1], int(cc.max()) + 3),
+            ]
+            loc_c, loc_f, loc_commit = col_mask[sl], front[sl], commit_mask[sl]
+            loc_v = loc_c | loc_f
+            loc_p = natural_plate(np.where(loc_c[..., None], P[sl], 0.0), loc_c, loc_f)
+            pf = loc_p.copy()
+            if not loc_v.all():
+                ix = ndi.distance_transform_edt(
+                    ~loc_v, return_distances=False, return_indices=True
+                )
+                pf[~loc_v] = pf[tuple(ix[:, ~loc_v])]
+            n, row_d, col_d = frame(pf, sigma=1.8)
+            step_patch = Patch(sl, (1, 1), pf, n, row_d, col_d, loc_c, loc_f)
+            ct_b = ct_bandpass(sample(step_patch, ct, depth=depth)) if ct is not None else None
+            ridges = links = None
+            bias = 0.0
+            if evidence is not None:
+                profiles = sample(step_patch, evidence, depth=depth)
+                try:
+                    cand = Ridges.detect(profiles, depth=depth)
+                    if loc_f.flat[cand.cells].any():
+                        ridges = cand
+                        rim = loc_c.flat[ridges.cells] & (np.abs(ridges.depth) < 4)
+                        rim_fracs.append(
+                            len(np.unique(ridges.cells[rim])) / max(1, int(loc_c.sum()))
+                        )
+                        bias = float(np.median(ridges.depth[rim])) if rim.sum() >= 6 else 0.0
+                        biases.append(bias)
+                        links = ridges.links(loc_f.shape)
+                except ValueError:
+                    ridges = None
+            if links is not None or ct_b is not None:
+                graph = MixedPoisson(loc_c, loc_f)
+                h = np.zeros(loc_f.shape, dtype=np.float64)
+                coarse = h
+                for i, band in enumerate(bands):
+                    slopes = estimate_slopes(
+                        links,
+                        h,
+                        bias,
+                        band,
+                        ct_band=ct_b,
+                        ct_weight=ct_weight if links is not None else 1.0,
+                    )
+                    anchor = None
+                    if i == len(bands) - 1:
+                        if ridges is not None:
+                            anchor = ridges.near(h, bias, 4.0)
+                        elif ct_b is not None:
+                            anchor = ct_sheet_anchor(ct_b, loc_c, h)
+                    h = 0.16 * h + 0.84 * graph.fit(*slopes, anchor=anchor)
+                    if i == max(0, len(bands) - 3):
+                        coarse = h
+                if ridges is not None:
+                    _, mass = ridges.near(h, bias, 2.5)
+                else:
+                    _, mass = ct_sheet_anchor(ct_b, loc_c, h)
+                    rim_fracs.append(
+                        float(np.mean(mass[loc_c] > 0.15)) if loc_c.any() else 0.0
+                    )
+                support_full[sl][loc_commit] = np.minimum(
+                    1.0, ndi.gaussian_filter(mass, 1.5)
+                )[loc_commit]
+                drift_full[sl][loc_commit] = ndi.gaussian_filter(np.abs(h - coarse), 2.0)[
+                    loc_commit
+                ]
+                loc_p[loc_f] = loc_p[loc_f] + n[loc_f] * h[loc_f][..., None]
+            P[sl][loc_commit] = loc_p[loc_commit]
+            active |= commit_mask
+            remaining &= ~commit_mask
+
+    if sl_coarse is not None:
+        sl = sl_coarse
+        k_loc, t_loc = k_work, t_work
+        p_loc = P.copy()
+        support = support_full
+        drift = drift_full
+    else:
+        col_final = k_work & (ndi.distance_transform_edt(~t_work) <= 12)
+        if not col_final.any():
+            col_final = k_work
+        local_valid = col_final | t_work
         rr, cc = np.nonzero(local_valid)
         sl = np.s_[
-            max(0, int(rr.min()) - 2) : min(known.shape[0], int(rr.max()) + 3),
-            max(0, int(cc.min()) - 2) : min(known.shape[1], int(cc.max()) + 3),
+            max(0, int(rr.min()) - 2) : min(k_work.shape[0], int(rr.max()) + 3),
+            max(0, int(cc.min()) - 2) : min(k_work.shape[1], int(cc.max()) + 3),
         ]
-        loc_c, loc_f, loc_commit = col_mask[sl], front[sl], commit_mask[sl]
-        loc_v = loc_c | loc_f
-        loc_p = natural_plate(np.where(loc_c[..., None], P[sl], 0.0), loc_c, loc_f)
-        pf = loc_p.copy()
-        if not loc_v.all():
-            ix = ndi.distance_transform_edt(
-                ~loc_v, return_distances=False, return_indices=True
-            )
-            pf[~loc_v] = pf[tuple(ix[:, ~loc_v])]
-        n, row_d, col_d = frame(pf, sigma=1.8)
-        step_patch = Patch(sl, (1, 1), pf, n, row_d, col_d, loc_c, loc_f)
-        ct_b = ct_bandpass(sample(step_patch, ct, depth=depth)) if ct is not None else None
-        ridges = links = None
-        bias = 0.0
-        if evidence is not None:
-            profiles = sample(step_patch, evidence, depth=depth)
-            try:
-                cand = Ridges.detect(profiles, depth=depth)
-                if loc_f.flat[cand.cells].any():
-                    ridges = cand
-                    rim = loc_c.flat[ridges.cells] & (np.abs(ridges.depth) < 4)
-                    rim_fracs.append(len(np.unique(ridges.cells[rim])) / max(1, int(loc_c.sum())))
-                    bias = float(np.median(ridges.depth[rim])) if rim.sum() >= 6 else 0.0
-                    biases.append(bias)
-                    links = ridges.links(loc_f.shape)
-            except ValueError:
-                ridges = None
-        if links is not None or ct_b is not None:
-            graph = MixedPoisson(loc_c, loc_f)
-            h = np.zeros(loc_f.shape, dtype=np.float64)
-            coarse = h
-            for i, band in enumerate(bands):
-                slopes = estimate_slopes(
-                    links,
-                    h,
-                    bias,
-                    band,
-                    ct_band=ct_b,
-                    ct_weight=ct_weight if links is not None else 1.0,
-                )
-                anchor = None
-                if i == len(bands) - 1:
-                    if ridges is not None:
-                        anchor = ridges.near(h, bias, 4.0)
-                    elif ct_b is not None:
-                        anchor = ct_sheet_anchor(ct_b, loc_c, h)
-                h = 0.16 * h + 0.84 * graph.fit(*slopes, anchor=anchor)
-                if i == max(0, len(bands) - 3):
-                    coarse = h
-            if ridges is not None:
-                _, mass = ridges.near(h, bias, 2.5)
-            else:
-                _, mass = ct_sheet_anchor(ct_b, loc_c, h)
-                rim_fracs.append(float(np.mean(mass[loc_c] > 0.15)) if loc_c.any() else 0.0)
-            support_full[sl][loc_commit] = np.minimum(
-                1.0, ndi.gaussian_filter(mass, 1.5)
-            )[loc_commit]
-            drift_full[sl][loc_commit] = ndi.gaussian_filter(np.abs(h - coarse), 2.0)[
-                loc_commit
-            ]
-            loc_p[loc_f] = loc_p[loc_f] + n[loc_f] * h[loc_f][..., None]
-        P[sl][loc_commit] = loc_p[loc_commit]
-        active |= commit_mask
-        remaining &= ~commit_mask
-
-    col_final = known & (ndi.distance_transform_edt(~target) <= 12)
-    if not col_final.any():
-        col_final = known
-    local_valid = col_final | target
-    rr, cc = np.nonzero(local_valid)
-    sl = np.s_[
-        max(0, int(rr.min()) - 2) : min(known.shape[0], int(rr.max()) + 3),
-        max(0, int(cc.min()) - 2) : min(known.shape[1], int(cc.max()) + 3),
-    ]
-    k_loc, t_loc = col_final[sl], target[sl]
+        k_loc, t_loc = col_final[sl], t_work[sl]
+        p_loc = P[sl].copy()
+        support = support_full[sl]
+        drift = drift_full[sl]
     v_loc = k_loc | t_loc
-    p_loc = P[sl].copy()
     if not v_loc.all():
         ix = ndi.distance_transform_edt(~v_loc, return_distances=False, return_indices=True)
         p_loc[~v_loc] = p_loc[tuple(ix[:, ~v_loc])]
     n_loc, y_loc, x_loc = frame(p_loc, sigma=1.8)
-    patch = Patch(sl, (1, 1), p_loc, n_loc, y_loc, x_loc, k_loc, t_loc)
+    patch = Patch(sl, factors, p_loc, n_loc, y_loc, x_loc, k_loc, t_loc)
     h_final = adjust_with_pins(patch, np.zeros(t_loc.shape, dtype=np.float64), pins)
-    support = support_full[sl]
-    drift = drift_full[sl]
     distance = ndi.distance_transform_edt(~k_loc)
     dy, dx = np.gradient(patch.surface(h_final), axis=(0, 1))
     folded = (np.sum(np.cross(dy, dx) * patch.n, -1) <= 0) & t_loc

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "papyrus-fill"
-version = "0.4.0"
+version = "0.5.0"
 description = "Fast CPU hole completion, open-edge extension, sparse-guide surface reconstruction (M7 and M7-free raw CT), and offline depth review for VC3D tifxyz meshes"
 readme = "README.md"
 requires-python = ">=3.11"
