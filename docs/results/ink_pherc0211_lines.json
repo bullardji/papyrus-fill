@@ -1,0 +1,33 @@
+{
+  "surface": "PHerc0211_lines (crop1711-lines123-v9)",
+  "guides": 157,
+  "target_cells": 18470,
+  "reader_v4": {
+    "tps": {
+      "pearson_r": 0.6452,
+      "dice@0.45": 0.4933,
+      "dice@0.50": 0.4618,
+      "dice@0.60": 0.4341
+    },
+    "papyrus": {
+      "pearson_r": 0.9275,
+      "dice@0.45": 0.7864,
+      "dice@0.50": 0.779,
+      "dice@0.60": 0.7643
+    }
+  },
+  "argus_v3": {
+    "tps": {
+      "pearson_r": 0.6579,
+      "dice@0.45": 0.5655,
+      "dice@0.50": 0.5518,
+      "dice@0.60": 0.5284
+    },
+    "papyrus": {
+      "pearson_r": 0.9261,
+      "dice@0.45": 0.848,
+      "dice@0.50": 0.8451,
+      "dice@0.60": 0.8338
+    }
+  }
+}

@@ -106,6 +106,45 @@ def test_export_holds(example):
     assert len(result.export_issues()) == 4
 
 
+def test_pure_raw_ct_and_hybrid_solve(tmp_path):
+    from conftest import zarr_array
+
+    from papyrus_fill.solver import repair
+    from papyrus_fill.volume import Volume
+
+    # Multi-layer synthetic raw CT stack (3 bright papyrus wraps separated by 12 vx)
+    h, w = 24, 48
+    y, x = np.mgrid[:h, :w]
+    xs = 30.0 + x * 5.0
+    ys = 30.0 + y * 5.0
+    zs = 140.0 + 14.0 * np.sin((xs - 30.0) / 70.0)
+    gt = np.stack([xs, ys, zs], axis=-1).astype(np.float32)
+
+    nz, ny, nx = 280, 180, 300
+    zg = np.arange(nz, dtype=np.float32)[:, None, None]
+    xg = np.arange(nx, dtype=np.float32)[None, None, :]
+    sheet = 140.0 + 14.0 * np.sin((xg - 30.0) / 70.0)
+    ct = np.full((nz, ny, nx), 60.0, dtype=np.float32)
+    for shift in (-24.0, -12.0, 0.0, 12.0, 24.0):
+        ct += 150.0 * np.exp(-0.5 * ((zg - (sheet + shift)) / 1.8) ** 2)
+    ct_arr = np.clip(np.rint(ct), 0, 255).astype(np.uint8)
+    ct_path = tmp_path / "ct.zarr"
+    zarr_array(ct_path, ct_arr, chunks=(64, 64, 64))
+
+    known = np.zeros((h, w), dtype=bool)
+    known[:, :14] = True
+    target = ~known
+    pts = np.where(known[..., None], gt, -1.0).astype(np.float32)
+    ct_vol = Volume(ct_path, tmp_path / "cache")
+
+    # 100% M7-free pure raw-CT open-edge extension
+    res = repair(pts, known, target, evidence=None, ct=ct_vol)
+    q = res.apply(pts)
+    assert np.array_equal(q[known], pts[known])
+    err = np.abs(q[target, 2] - gt[target, 2]).mean()
+    assert err < 1.2
+
+
 def test_open_boundary_extension_and_bridges(tmp_path):
     from conftest import zarr_array
 

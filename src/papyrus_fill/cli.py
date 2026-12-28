@@ -34,7 +34,6 @@ def parser():
     r.add_argument("mesh", type=Path, help="Input tifxyz folder, read only")
     r.add_argument(
         "--m7",
-        required=True,
         help="M7 surface score Zarr array at level 0 or " + ", ".join(SCANS),
     )
     where = r.add_mutually_exclusive_group()
@@ -51,7 +50,12 @@ def parser():
     )
     r.add_argument(
         "--ct",
-        help="Optional 8-bit CT array at level 0, or the matching scan name, for review only",
+        help="8-bit CT array at level 0, or matching scan name (enables review + optional raw-CT solving)",
+    )
+    r.add_argument(
+        "--use-ct",
+        action="store_true",
+        help="Fuse raw-CT multi-layer NCC slopes with M7 during solving (automatic when --m7 is omitted)",
     )
     demo = cmd.add_parser(
         "demo", help="Download a small public PHerc0139 example and propose a repair"
@@ -62,7 +66,7 @@ def parser():
         const="PHerc0139",
         help="Include raw CT profiles in the review",
     )
-    demo.set_defaults(hole=1, mask=None, m7="PHerc0139", replace=False)
+    demo.set_defaults(hole=1, mask=None, m7="PHerc0139", replace=False, use_ct=False)
     rec = cmd.add_parser(
         "reconstruct",
         help="Reconstruct a surface from sparse registered guide vertices on a tifxyz grid",
@@ -70,7 +74,6 @@ def parser():
     rec.add_argument("mesh", type=Path, help="Input sparse tifxyz folder, read only")
     rec.add_argument(
         "--m7",
-        required=True,
         help="M7 surface score Zarr array at level 0 or " + ", ".join(SCANS),
     )
     rec.add_argument(
@@ -81,7 +84,12 @@ def parser():
     )
     rec.add_argument(
         "--ct",
-        help="Optional 8-bit CT array at level 0, or the matching scan name, for review only",
+        help="8-bit CT array at level 0, or matching scan name (enables review + optional raw-CT solving)",
+    )
+    rec.add_argument(
+        "--use-ct",
+        action="store_true",
+        help="Fuse raw-CT multi-layer NCC slopes with M7 during solving (automatic when --m7 is omitted)",
     )
     rec.add_argument(
         "--corrections",
@@ -131,8 +139,12 @@ def solve_one(args):
         raise FileExistsError(
             f"Output already exists. Choose a new path for this attempt: {out}"
         )
-    if args.ct and args.no_review:
-        raise ValueError("--ct supplies the review. Remove --no-review or --ct")
+    if not args.m7 and not args.ct:
+        raise ValueError("Provide --m7, --ct, or both")
+    if args.use_ct and not args.ct:
+        raise ValueError("--use-ct requires --ct")
+    if args.ct and args.no_review and args.m7 and not args.use_ct:
+        raise ValueError("--ct supplies the review unless --use-ct is set or --m7 is omitted")
     if args.ct in SCANS and args.m7 in SCANS and args.ct != args.m7:
         raise ValueError("Use the same scan for M7 and CT")
     if args.replace and not args.mask:
@@ -150,49 +162,73 @@ def solve_one(args):
     known = mesh.valid & ~target
     points = mesh.points.copy()
     points[~known] = -1
-    label = args.m7 if args.m7 in SCANS else "Custom array"
+    src_name = args.m7 or args.ct
+    label = src_name if src_name in SCANS else "Custom array"
     start = perf_counter()
-    evidence = Volume(
-        m7_url(args.m7) if args.m7 in SCANS else args.m7, args.cache, args.jobs
+    evidence = (
+        Volume(m7_url(args.m7) if args.m7 in SCANS else args.m7, args.cache, args.jobs)
+        if args.m7
+        else None
     )
+    solve_ct = (
+        Volume(ct_url(args.ct) if args.ct in SCANS else args.ct, args.cache, args.jobs)
+        if args.ct and (args.use_ct or evidence is None)
+        else None
+    )
+    ref_vol = evidence if evidence is not None else solve_ct
+    if evidence is not None and solve_ct is not None and not np.array_equal(
+        evidence.shape, solve_ct.shape
+    ):
+        raise ValueError(
+            "CT and M7 arrays must have matching shapes in the same level-0 voxel frame"
+        )
     review_depth = DEPTH
     if is_enclosed(known, target):
         patch = prepare(points, known, target)
         pins = read_pins(args.pins, patch)
         print(f"Sampling {patch.target.sum():,} work cells on {label}", flush=True)
-        profiles = sample(patch, evidence)
-        evidence.clear()
-        result = solve(patch, profiles, pins=pins)
+        profiles = sample(patch, evidence) if evidence is not None else None
+        ct_prof = sample(patch, solve_ct) if solve_ct is not None else None
+        if evidence is not None:
+            evidence.clear()
+        result = solve(patch, profiles, ct_profiles=ct_prof, pins=pins)
     elif overhang(known, target) <= 24:
         patch = prepare_open(points, known, target)
         pins = read_pins(args.pins, patch)
         print(f"Sampling {patch.target.sum():,} work cells on {label}", flush=True)
-        profiles = sample(patch, evidence)
-        evidence.clear()
-        result = solve(patch, profiles, pins=pins)
+        profiles = sample(patch, evidence) if evidence is not None else None
+        ct_prof = sample(patch, solve_ct) if solve_ct is not None else None
+        if evidence is not None:
+            evidence.clear()
+        result = solve(patch, profiles, ct_profiles=ct_prof, pins=pins)
     else:
         print(f"Extending {int(target.sum()):,} open-boundary cells on {label}", flush=True)
-        result = grow(points, known, target, evidence)
+        result = grow(points, known, target, evidence, ct=solve_ct)
         patch = result.patch
         pins = read_pins(args.pins, patch)
         if pins:
             result.height = adjust_with_pins(patch, result.height, pins)
         review_depth = GROW_DEPTH
-        profiles = None if args.no_review else sample(patch, evidence, depth=review_depth)
-        evidence.clear()
+        profiles = (
+            None
+            if args.no_review
+            else sample(patch, ref_vol, depth=review_depth)
+        )
+        if evidence is not None:
+            evidence.clear()
     q = result.apply(mesh.points)
     elapsed = perf_counter() - start
     issues = result.export_issues()
-    if np.any(q[target] >= evidence.shape) or np.any(q[target] < 0):
+    if np.any(q[target] >= ref_vol.shape) or np.any(q[target] < 0):
         raise ValueError("Proposed surface leaves the volume")
     ct = None
     panels = None
     ct_missing = 0
-    if args.ct:
-        vol = Volume(
+    if args.ct and not args.no_review:
+        vol = solve_ct or Volume(
             ct_url(args.ct) if args.ct in SCANS else args.ct, args.cache, args.jobs
         )
-        if not np.array_equal(vol.shape, evidence.shape):
+        if not np.array_equal(vol.shape, ref_vol.shape):
             raise ValueError(
                 "CT and M7 arrays must have matching shapes in the same level-0 voxel frame"
             )
@@ -201,6 +237,8 @@ def solve_one(args):
         panels = views(vol, q, patch)
         ct_missing = len(vol.missing)
         vol.clear()
+    elif solve_ct is not None:
+        solve_ct.clear()
     written = not issues or args.export_flagged
     name = ("flagged" if issues else "draft") + ".tifxyz"
     report = {
@@ -216,8 +254,8 @@ def solve_one(args):
         "patch": patch.fingerprint,
         "pins": pins,
         "seconds_including_m7_io": round(elapsed, 4),
-        "downloaded_objects": evidence.count,
-        "m7_fill_chunks": len(evidence.missing),
+        "downloaded_objects": evidence.count if evidence is not None else 0,
+        "m7_fill_chunks": len(evidence.missing) if evidence is not None else 0,
         "ct_profiles": ct is not None,
         "ct_fill_chunks": ct_missing,
         **result.stats(),
@@ -229,6 +267,8 @@ def solve_one(args):
         if written:
             mesh.write_copy(staging / name, q, target)
         if not args.no_review:
+            if profiles is None:
+                profiles = ct_prof if ct_prof is not None else sample(patch, ref_vol, depth=review_depth)
             write_review(
                 staging / "review.html",
                 result,
@@ -262,8 +302,12 @@ def reconstruct_one(args):
         raise FileExistsError(
             f"Output already exists. Choose a new path for this attempt: {out}"
         )
-    if args.ct and args.no_review:
-        raise ValueError("--ct supplies the review. Remove --no-review or --ct")
+    if not args.m7 and not args.ct:
+        raise ValueError("Provide --m7, --ct, or both")
+    if args.use_ct and not args.ct:
+        raise ValueError("--use-ct requires --ct")
+    if args.ct and args.no_review and args.m7 and not args.use_ct:
+        raise ValueError("--ct supplies the review unless --use-ct is set or --m7 is omitted")
     if args.ct in SCANS and args.m7 in SCANS and args.ct != args.m7:
         raise ValueError("Use the same scan for M7 and CT")
     mesh_dir = args.mesh
@@ -276,18 +320,35 @@ def reconstruct_one(args):
         raise ValueError("Place the cache outside the original tifxyz folder")
     mesh = Mesh.read(mesh_dir)
     known = mesh.valid
-    label = args.m7 if args.m7 in SCANS else "Custom array"
+    src_name = args.m7 or args.ct
+    label = src_name if src_name in SCANS else "Custom array"
     start = perf_counter()
-    evidence = Volume(
-        m7_url(args.m7) if args.m7 in SCANS else args.m7, args.cache, args.jobs
+    evidence = (
+        Volume(m7_url(args.m7) if args.m7 in SCANS else args.m7, args.cache, args.jobs)
+        if args.m7
+        else None
     )
+    solve_ct = (
+        Volume(ct_url(args.ct) if args.ct in SCANS else args.ct, args.cache, args.jobs)
+        if args.ct and (args.use_ct or evidence is None)
+        else None
+    )
+    ref_vol = evidence if evidence is not None else solve_ct
+    if evidence is not None and solve_ct is not None and not np.array_equal(
+        evidence.shape, solve_ct.shape
+    ):
+        raise ValueError(
+            "CT and M7 arrays must have matching shapes in the same level-0 voxel frame"
+        )
     pitch = 1.0 / float(mesh.scale[0])
     print(f"Reconstructing from {int(known.sum()):,} sparse guides on {label}", flush=True)
-    res = reconstruct(mesh.points, known, evidence, pitch=pitch, max_span=args.max_span)
+    res = reconstruct(
+        mesh.points, known, evidence, ct=solve_ct, pitch=pitch, max_span=args.max_span
+    )
     key = fingerprint(res.points, known, res.solved)
     pins = read_corrections(args.corrections, key)
     q = correct(res.points, known, res.solved, pins) if pins else res.points
-    if np.any(q[res.solved] >= evidence.shape) or np.any(q[res.solved] < 0):
+    if np.any(q[res.solved] >= ref_vol.shape) or np.any(q[res.solved] < 0):
         raise ValueError("Proposed surface leaves the volume")
     spots = suggest(known, res.solved, res.risk, args.suggest)
     elapsed = perf_counter() - start
@@ -307,15 +368,16 @@ def reconstruct_one(args):
     ct_missing = 0
     if not args.no_review:
         normal, _, _ = axes(q, valid)
-        profiles = evidence.stack(
+        profiles = ref_vol.stack(
             q, normal, np.arange(-32, 33), mask=valid, out_dtype=np.uint8
         )
-    evidence.clear()
-    if args.ct:
-        vol = Volume(
+    if evidence is not None:
+        evidence.clear()
+    if args.ct and not args.no_review:
+        vol = solve_ct or Volume(
             ct_url(args.ct) if args.ct in SCANS else args.ct, args.cache, args.jobs
         )
-        if not np.array_equal(vol.shape, evidence.shape):
+        if not np.array_equal(vol.shape, ref_vol.shape):
             raise ValueError(
                 "CT and M7 arrays must have matching shapes in the same level-0 voxel frame"
             )
@@ -324,6 +386,8 @@ def reconstruct_one(args):
         panels = views_grid(vol, q, known, res.solved)
         ct_missing = len(vol.missing)
         vol.clear()
+    elif solve_ct is not None:
+        solve_ct.clear()
     written = not issues or args.export_flagged
     name = ("flagged" if issues else "draft") + ".tifxyz"
     report = {
@@ -346,8 +410,8 @@ def reconstruct_one(args):
         "applied_corrections": len(pins),
         "suggested_checkpoints": [[int(r), int(c)] for r, c in spots],
         "seconds_including_m7_io": round(elapsed, 4),
-        "downloaded_objects": evidence.count,
-        "m7_fill_chunks": len(evidence.missing),
+        "downloaded_objects": evidence.count if evidence is not None else 0,
+        "m7_fill_chunks": len(evidence.missing) if evidence is not None else 0,
         "ct_profiles": ct is not None,
         "ct_fill_chunks": ct_missing,
     }

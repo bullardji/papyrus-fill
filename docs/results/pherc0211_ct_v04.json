@@ -1,0 +1,122 @@
+[
+  {
+    "name": "pherc0211__1_extension",
+    "m7": {
+      "score": 4.93,
+      "bad": 92.67,
+      "p50": 6.32,
+      "seconds": 0.99,
+      "holds": []
+    },
+    "ct_only": {
+      "score": 51.67,
+      "bad": 41.27,
+      "p50": 1.8,
+      "seconds": 36.83,
+      "holds": []
+    },
+    "hybrid": {
+      "score": 53.64,
+      "bad": 28.7,
+      "p50": 3.35,
+      "seconds": 4.36,
+      "holds": []
+    }
+  },
+  {
+    "name": "pherc0211__2_extension_sides",
+    "m7": {
+      "score": 32.82,
+      "bad": 60.36,
+      "p50": 2.95,
+      "seconds": 0.88,
+      "holds": []
+    },
+    "ct_only": {
+      "score": 75.95,
+      "bad": 14.47,
+      "p50": 1.53,
+      "seconds": 18.6,
+      "holds": []
+    },
+    "hybrid": {
+      "score": 39.33,
+      "bad": 53.49,
+      "p50": 3.34,
+      "seconds": 1.7,
+      "holds": []
+    }
+  },
+  {
+    "name": "pherc0211__3_beside_edge",
+    "m7": {
+      "score": 70.64,
+      "bad": 16.81,
+      "p50": 1.59,
+      "seconds": 0.79,
+      "holds": []
+    },
+    "ct_only": {
+      "score": 68.51,
+      "bad": 22.87,
+      "p50": 1.46,
+      "seconds": 63.7,
+      "holds": []
+    },
+    "hybrid": {
+      "score": 72.76,
+      "bad": 16.3,
+      "p50": 1.47,
+      "seconds": 1.72,
+      "holds": []
+    }
+  },
+  {
+    "name": "pherc0211__4_hole_2.3mm",
+    "m7": {
+      "score": 79.45,
+      "bad": 2.52,
+      "p50": 1.9,
+      "seconds": 0.27,
+      "holds": []
+    },
+    "ct_only": {
+      "score": 97.05,
+      "bad": 0.0,
+      "p50": 0.79,
+      "seconds": 0.36,
+      "holds": []
+    },
+    "hybrid": {
+      "score": 93.88,
+      "bad": 0.0,
+      "p50": 1.03,
+      "seconds": 0.55,
+      "holds": []
+    }
+  },
+  {
+    "name": "pherc0211__5_hole_1.8mm",
+    "m7": {
+      "score": 89.97,
+      "bad": 0.14,
+      "p50": 1.33,
+      "seconds": 0.19,
+      "holds": []
+    },
+    "ct_only": {
+      "score": 96.52,
+      "bad": 0.0,
+      "p50": 0.78,
+      "seconds": 2.47,
+      "holds": []
+    },
+    "hybrid": {
+      "score": 95.2,
+      "bad": 0.0,
+      "p50": 1.25,
+      "seconds": 0.43,
+      "holds": []
+    }
+  }
+]

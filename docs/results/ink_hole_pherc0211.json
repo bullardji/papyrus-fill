@@ -1,0 +1,38 @@
+{
+  "surface": "PHerc0211_lines",
+  "hole_cells": 4860,
+  "hole_mm": "10.1 x 16.9 mm (54 x 90 cells)",
+  "geometry": {
+    "plate": {
+      "score": 30.3,
+      "bad": 58.25,
+      "p50": 5.46
+    },
+    "ct_only": {
+      "score": 69.08,
+      "bad": 16.73,
+      "p50": 2.06
+    },
+    "hybrid": {
+      "score": 81.98,
+      "bad": 9.05,
+      "p50": 1.21
+    }
+  },
+  "reader_v4_inside_hole": {
+    "plate": {
+      "pearson_r": 0.4936,
+      "dice@0.50": 0.3917
+    },
+    "ct_only": {
+      "pearson_r": 0.824,
+      "dice@0.50": 0.7108
+    },
+    "hybrid": {
+      "pearson_r": 0.8794,
+      "dice@0.50": 0.7625
+    }
+  },
+  "seconds_ct_only": 299.56,
+  "seconds_hybrid": 16.0
+}

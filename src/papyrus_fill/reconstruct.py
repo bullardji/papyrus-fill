@@ -18,7 +18,7 @@ from scipy.sparse.linalg import splu
 from scipy.spatial import Delaunay, QhullError
 
 from .geometry import frame
-from .solver import Ridges, estimate_slopes
+from .solver import Ridges, ct_bandpass, ct_sheet_anchor, estimate_slopes
 from .volume import Volume
 
 DEPTH = 96
@@ -200,32 +200,49 @@ class GuideIntegrator:
         return out
 
 
-def _fit(profiles, anchors, free, depth, tau):
-    try:
-        ridges = Ridges.detect(profiles, depth)
-    except ValueError:
+def _fit(profiles, ct_profiles, anchors, free, depth, tau, ct_weight=0.30):
+    ct_b = ct_bandpass(ct_profiles) if ct_profiles is not None else None
+    ridges = links = None
+    bias = 0.0
+    if profiles is not None:
+        try:
+            cand = Ridges.detect(profiles, depth)
+            if free.flat[cand.cells].any():
+                ridges = cand
+                at = ridges.cells
+                near = anchors.flat[at] & (np.abs(ridges.depth) < 4.0)
+                bias = float(np.median(ridges.depth[near])) if near.sum() >= 3 else 0.0
+                links = ridges.links(free.shape)
+        except ValueError:
+            ridges = None
+    if links is None and ct_b is None:
         return None
-    at = ridges.cells
-    near = anchors.flat[at] & (np.abs(ridges.depth) < 4.0)
-    if not free.flat[at].any():
-        return None
-    bias = float(np.median(ridges.depth[near])) if near.sum() >= 3 else 0.0
-    links = ridges.links(free.shape)
     graph = GuideIntegrator(anchors, free, tau)
     h = np.zeros(free.shape)
+    prior = h
     for i, band in enumerate(BANDS):
-        slopes = estimate_slopes(links, h, bias, band)
-        anchor = ridges.near(h, bias, 2.5) if i == len(BANDS) - 1 else None
+        slopes = estimate_slopes(
+            links, h, bias, band, ct_band=ct_b, ct_weight=ct_weight if links is not None else 1.0
+        )
+        anchor = None
+        if i == len(BANDS) - 1:
+            if ridges is not None:
+                anchor = ridges.near(h, bias, 2.5)
+            elif ct_b is not None:
+                anchor = ct_sheet_anchor(ct_b, anchors, h)
         h = 0.16 * h + 0.84 * graph.fit(*slopes, anchor=anchor)
         if i == len(BANDS) - 3:
             prior = h
-    _, mass = ridges.near(h, bias, 2.5)
+    if ridges is not None:
+        _, mass = ridges.near(h, bias, 2.5)
+    else:
+        _, mass = ct_sheet_anchor(ct_b, anchors, h)
     support = np.minimum(1.0, ndi.gaussian_filter(mass, 1.5))
     drift = ndi.gaussian_filter(np.abs(h - prior), 2.0)
     return h, support, drift
 
 
-def _tile(p, known, area, volume, up, depth, tau):
+def _tile(p, known, area, volume, ct, up, depth, tau, ct_weight):
     """Each solve has its own free outer boundary and only observed guides as pins."""
     if not _independent(np.argwhere(known & area)):
         return None
@@ -245,11 +262,24 @@ def _tile(p, known, area, volume, up, depth, tau):
     free = valid & ~pins
     if not free.any():
         return None
-    n, _, _ = frame(fine)
-    profiles = volume.stack(
-        fine, n, np.arange(-depth, depth + 1), block=20, mask=valid, out_dtype=np.uint8
+    n, row_d, col_d = frame(fine)
+    steps = np.arange(-depth, depth + 1)
+    profiles = (
+        volume.stack(fine, n, steps, block=20, mask=valid, out_dtype=np.uint8)
+        if volume is not None
+        else None
     )
-    out = _fit(profiles, pins, free, depth, tau)
+    ct_profiles = None
+    if ct is not None:
+        offsets = [
+            (dy * row_d + dx * col_d).astype("f4")
+            for dy in (-1.25, 1.25)
+            for dx in (-1.25, 1.25)
+        ]
+        ct_profiles = ct.stack(
+            fine, n, steps, offsets=offsets, block=20, mask=valid, out_dtype=np.uint8
+        )
+    out = _fit(profiles, ct_profiles, pins, free, depth, tau, ct_weight=ct_weight)
     if out is None:
         return None
     h, support, drift = out
@@ -261,20 +291,25 @@ def _tile(p, known, area, volume, up, depth, tau):
 def reconstruct(
     points,
     known,
-    volume: Volume,
+    volume: Volume | None = None,
     *,
+    ct: Volume | None = None,
     pitch,
     max_span=18,
     area=None,
     tile=60,
     depth=DEPTH,
     tau=64.0,
+    ct_weight=0.30,
 ):
-    """Interpolate scattered guides and integrate M7 ridge slopes over bounded triangles.
+    """Interpolate scattered guides and integrate M7 and/or raw-CT slopes over bounded triangles.
 
     pitch is the nominal mesh step in level-0 voxels. area may restrict the
     output but cannot grow it beyond the guide network. Returns a proposal.
     """
+    if volume is None and ct is None:
+        raise ValueError("Provide an M7 volume, a raw CT volume, or both")
+    ref_vol = volume if volume is not None else ct
     points = np.asarray(points)
     known = np.asarray(known, bool)
     if known.ndim != 2 or points.shape != (*known.shape, 3) or points.dtype.kind != "f":
@@ -282,7 +317,7 @@ def reconstruct(
     if (
         not np.isfinite(points[known]).all()
         or (points[known] < 0).any()
-        or (points[known] >= volume.shape).any()
+        or (points[known] >= ref_vol.shape).any()
     ):
         raise ValueError("Guide coordinates must be finite and inside the volume")
     if not np.isfinite(pitch) or not 2 <= pitch <= 28:
@@ -312,7 +347,7 @@ def reconstruct(
     for sl, weight in _tiles(known.shape, tile, max(8, int(max_span))):
         if not target[sl].any():
             continue
-        result = _tile(p[sl], known[sl], valid[sl], volume, up, depth, tau)
+        result = _tile(p[sl], known[sl], valid[sl], volume, ct, up, depth, tau, ct_weight)
         if result is None:
             continue
         solved, delta, mass, change = result
@@ -335,7 +370,7 @@ def reconstruct(
     solved &= (
         np.isfinite(proposal).all(-1)
         & (proposal >= 0).all(-1)
-        & (proposal < volume.shape).all(-1)
+        & (proposal < ref_vol.shape).all(-1)
     )
     q[solved] = proposal[solved]
     dy, dx = np.gradient(_extend(proposal, valid), axis=(0, 1))

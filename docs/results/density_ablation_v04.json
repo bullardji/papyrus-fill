@@ -1,0 +1,11 @@
+{
+  "surface": "PHerc0139_w031",
+  "role": "development",
+  "traced_mm2": 3681.1,
+  "rows": [
+    {"step": 12, "max_span": 18, "guides": 747, "guide_pct": 0.74, "tps_score": 36.03, "tps_bad_pct": 49.2, "papyrus_score": 88.74, "papyrus_bad_pct": 3.3, "tps_largest_bad": 4464, "papyrus_largest_bad": 243, "seconds": 143.4},
+    {"step": 16, "max_span": 24, "guides": 423, "guide_pct": 0.43, "tps_score": 25.86, "tps_bad_pct": 61.9, "papyrus_score": 86.66, "papyrus_bad_pct": 4.4, "tps_largest_bad": 15266, "papyrus_largest_bad": 527, "seconds": 157.2},
+    {"step": 20, "max_span": 30, "guides": 278, "guide_pct": 0.28, "tps_score": 20.16, "tps_bad_pct": 70.3, "papyrus_score": 83.44, "papyrus_bad_pct": 6.7, "tps_largest_bad": 16539, "papyrus_largest_bad": 534, "seconds": 181.8},
+    {"step": 24, "max_span": 36, "guides": 191, "guide_pct": 0.20, "tps_score": 16.51, "tps_bad_pct": 75.5, "papyrus_score": 80.07, "papyrus_bad_pct": 9.4, "tps_largest_bad": 41721, "papyrus_largest_bad": 662, "seconds": 168.7}
+  ]
+}

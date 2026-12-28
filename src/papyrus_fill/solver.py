@@ -125,8 +125,117 @@ class Ridges:
         return scatter(weight * z) / (mass + 1e-7), mass
 
 
-def estimate_slopes(links, h, bias, band):
-    """Estimate two directed gradients, falling back to the current gradient in voids."""
+def ct_bandpass(profiles: np.ndarray) -> np.ndarray:
+    """Bandpass raw CT along normal rays (sheet scale ~1 to 4.5 voxels)."""
+    f = profiles.astype(np.float32)
+    return ndi.gaussian_filter1d(f, 1.0, axis=2) - ndi.gaussian_filter1d(f, 4.5, axis=2)
+
+
+def ct_ncc_slopes(
+    ct_band: np.ndarray,
+    h: np.ndarray,
+    max_shift: int = 5,
+    half_win: int = 8,
+    smooth: float = 1.0,
+):
+    """Sub-voxel multi-layer normalized cross-correlation slopes between adjacent CT rays."""
+    rows, cols, length = ct_band.shape
+    depth = length // 2
+    shifts = np.arange(-max_shift, max_shift + 1, dtype=np.int32)
+    win = np.arange(-half_win, half_win + 1, dtype=np.int32)
+    z0 = np.rint(h).astype(np.int32) + depth
+    slopes, confs = [], []
+    for axis in (0, 1):
+        if axis == 0:
+            a, b = ct_band[:-1, :], ct_band[1:, :]
+            zc, h_diff = z0[:-1, :], h[1:, :] - h[:-1, :]
+        else:
+            a, b = ct_band[:, :-1], ct_band[:, 1:]
+            zc, h_diff = z0[:, :-1], h[:, 1:] - h[:, :-1]
+        rr, cc = a.shape[:2]
+        idx_a = np.clip(zc[..., None] + win, 0, length - 1)
+        ta = np.take_along_axis(a, idx_a, axis=2)
+        ta = ta - ta.mean(axis=2, keepdims=True)
+        na = np.sqrt(np.sum(ta * ta, axis=2) + 1e-6)
+        base_d = np.rint(h_diff).astype(np.int32)
+        ncc = np.empty((len(shifts), rr, cc), dtype=np.float32)
+        for k, s in enumerate(shifts):
+            idx_b = np.clip(zc[..., None] + (base_d + s)[..., None] + win, 0, length - 1)
+            tb = np.take_along_axis(b, idx_b, axis=2)
+            tb = tb - tb.mean(axis=2, keepdims=True)
+            nb = np.sqrt(np.sum(tb * tb, axis=2) + 1e-6)
+            ncc[k] = np.sum(ta * tb, axis=2) / (na * nb)
+        best = np.argmax(ncc, axis=0)
+        rr_i, cc_i = np.indices((rr, cc))
+        peak = ncc[best, rr_i, cc_i]
+        bm = np.clip(best - 1, 0, len(shifts) - 1)
+        bp = np.clip(best + 1, 0, len(shifts) - 1)
+        ym, y0, yp = ncc[bm, rr_i, cc_i], peak, ncc[bp, rr_i, cc_i]
+        denom = ym - 2.0 * y0 + yp
+        interior = (best > 0) & (best < len(shifts) - 1) & (denom < -1e-5)
+        sub = np.where(interior, 0.5 * (ym - yp) / np.where(interior, denom, -1.0), 0.0)
+        d = base_d + shifts[best] + np.clip(sub, -0.5, 0.5)
+        w = np.clip((peak - 0.20) / 0.80, 0.0, 1.0) ** 2
+        slp = np.zeros((rows, cols), dtype=np.float64)
+        cf = np.zeros((rows, cols), dtype=np.float64)
+        if axis == 0:
+            slp[:-1, :], cf[:-1, :] = d, w
+        else:
+            slp[:, :-1], cf[:, :-1] = d, w
+        mass = ndi.gaussian_filter(cf, smooth)
+        sm = ndi.gaussian_filter(slp * cf, smooth) / (mass + 1e-3)
+        slopes.append(sm)
+        confs.append(mass)
+    return slopes, confs
+
+
+def ct_sheet_anchor(
+    ct_band: np.ndarray, known: np.ndarray, h: np.ndarray, half_t: int = 4, search: int = 3
+):
+    """Snap rays near h to the median raw-CT cross-sectional template of known anchors."""
+    rows, cols, length = ct_band.shape
+    depth = length // 2
+    t_win = np.arange(-half_t, half_t + 1, dtype=np.int32)
+    tpl = np.median(ct_band[known][:, depth + t_win], axis=0)
+    tpl = tpl - tpl.mean()
+    tn = float(np.sqrt(np.sum(tpl * tpl) + 1e-6))
+    z0 = np.rint(h).astype(np.int32) + depth
+    shifts = np.arange(-search, search + 1, dtype=np.int32)
+    ncc = np.empty((len(shifts), rows, cols), dtype=np.float32)
+    for k, s in enumerate(shifts):
+        idx = np.clip(z0[..., None] + s + t_win, 0, length - 1)
+        seg = np.take_along_axis(ct_band, idx, axis=2)
+        seg = seg - seg.mean(axis=2, keepdims=True)
+        sn = np.sqrt(np.sum(seg * seg, axis=2) + 1e-6)
+        ncc[k] = np.sum(seg * tpl, axis=2) / (sn * tn)
+    best = np.argmax(ncc, axis=0)
+    rr_i, cc_i = np.indices((rows, cols))
+    peak = ncc[best, rr_i, cc_i]
+    bm = np.clip(best - 1, 0, len(shifts) - 1)
+    bp = np.clip(best + 1, 0, len(shifts) - 1)
+    ym, y0, yp = ncc[bm, rr_i, cc_i], peak, ncc[bp, rr_i, cc_i]
+    denom = ym - 2.0 * y0 + yp
+    interior = (best > 0) & (best < len(shifts) - 1) & (denom < -1e-5)
+    sub = np.where(interior, 0.5 * (ym - yp) / np.where(interior, denom, -1.0), 0.0)
+    z_snap = (z0 - depth) + shifts[best] + np.clip(sub, -0.5, 0.5)
+    mass = np.clip((peak - 0.35) / 0.65, 0.0, 1.0) ** 2
+    return z_snap, mass
+
+
+def estimate_slopes(links, h, bias, band, *, ct_band=None, ct_weight=0.0):
+    """Estimate two directed gradients from M7 ridges, raw-CT NCC, or confidence-weighted fusion."""
+    g_ct = m_ct = None
+    if ct_band is not None:
+        max_shift = 5 if band >= 20 else 3
+        g_ct, m_ct = ct_ncc_slopes(ct_band, h, max_shift=max_shift, half_win=8, smooth=1.0)
+    if links is None:
+        if g_ct is None:
+            raise ValueError("Provide M7 ridge links or raw CT profiles")
+        out = []
+        for axis in (0, 1):
+            trust = m_ct[axis] / (m_ct[axis] + 0.04)
+            out.append(g_ct[axis] * trust + (1.0 - trust) * (np.roll(h, -1, axis) - h))
+        return out
     slopes = []
     flat = h.astype("f4").ravel()
     sigma = min(2.5, 0.72 + band * 0.04)
@@ -144,7 +253,12 @@ def estimate_slopes(links, h, bias, band):
 
         mass = pool(w)
         grad = pool(w * d) / (mass + 0.001)
-        trust = mass / (mass + 0.014)
+        if g_ct is not None and ct_weight > 0.0:
+            tot = mass + ct_weight * m_ct[axis]
+            grad = (mass * grad + ct_weight * m_ct[axis] * g_ct[axis]) / (tot + 0.001)
+            trust = tot / (tot + 0.014)
+        else:
+            trust = mass / (mass + 0.014)
         slopes.append(grad * trust + (1 - trust) * (np.roll(h, -1, axis) - h))
     return slopes
 
@@ -268,32 +382,66 @@ class Result:
 
 
 def solve(
-    patch: Patch, profiles: np.ndarray, *, pins=(), depth: int = DEPTH, bands=BANDS
+    patch: Patch,
+    profiles: np.ndarray | None,
+    *,
+    ct_profiles: np.ndarray | None = None,
+    pins=(),
+    depth: int = DEPTH,
+    bands=BANDS,
+    ct_weight: float = 0.30,
 ) -> Result:
-    """Estimate a surface over `patch.target` from an M7 score stack and optional depth pins."""
+    """Estimate a surface over `patch.target` from M7 scores, raw CT profiles, or both."""
     t = patch.target
-    if profiles.shape != (*t.shape, 2 * depth + 1) or profiles.dtype != np.uint8:
-        raise ValueError("Expected one uint8 depth profile per review grid cell")
-    ridges = Ridges.detect(profiles, depth=depth)
-    rim = patch.known.flat[ridges.cells] & (np.abs(ridges.depth) < 4)
-    rim_fraction = len(np.unique(ridges.cells[rim])) / patch.known.sum()
-    if rim.sum() < 6 or not t.flat[ridges.cells].any():
-        raise ValueError(
-            "No usable evidence over the gap or its rim. Check the surface array and coordinate frame"
-        )
-    bias = float(np.median(ridges.depth[rim]))
-    links = ridges.links(t.shape)
+    if profiles is None and ct_profiles is None:
+        raise ValueError("Provide M7 score profiles, raw CT profiles, or both")
+    for arr in (profiles, ct_profiles):
+        if arr is not None and (arr.shape != (*t.shape, 2 * depth + 1) or arr.dtype != np.uint8):
+            raise ValueError("Expected one uint8 depth profile per review grid cell")
+    ct_b = ct_bandpass(ct_profiles) if ct_profiles is not None else None
+    ridges = links = None
+    bias = 0.0
+    rim_fraction = 1.0
+    if profiles is not None:
+        try:
+            ridges = Ridges.detect(profiles, depth=depth)
+            rim = patch.known.flat[ridges.cells] & (np.abs(ridges.depth) < 4)
+            rim_fraction = len(np.unique(ridges.cells[rim])) / patch.known.sum()
+            if rim.sum() >= 6 and t.flat[ridges.cells].any():
+                bias = float(np.median(ridges.depth[rim]))
+                links = ridges.links(t.shape)
+            elif ct_b is None:
+                raise ValueError(
+                    "No usable evidence over the gap or its rim. Check the surface array and coordinate frame"
+                )
+            else:
+                ridges = None
+        except ValueError:
+            if ct_b is None:
+                raise
+            ridges = None
     graph = MixedPoisson(patch.known, t)
     h = np.zeros(t.shape)
     coarse = h
     for i, band in enumerate(bands):
-        slopes = estimate_slopes(links, h, bias, band)
-        anchor = ridges.near(h, bias, 4.0) if i == len(bands) - 1 else None
+        slopes = estimate_slopes(
+            links, h, bias, band, ct_band=ct_b, ct_weight=ct_weight if links is not None else 1.0
+        )
+        anchor = None
+        if i == len(bands) - 1:
+            if ridges is not None:
+                anchor = ridges.near(h, bias, 4.0)
+            elif ct_b is not None:
+                anchor = ct_sheet_anchor(ct_b, patch.known, h)
         h = 0.16 * h + 0.84 * graph.fit(*slopes, anchor=anchor)
         if i == min(5, max(0, len(bands) - 3)):
             coarse = h
     h = adjust_with_pins(patch, h, pins)
-    _, mass = ridges.near(h, bias, 2.5)
+    if ridges is not None:
+        _, mass = ridges.near(h, bias, 2.5)
+    else:
+        _, mass = ct_sheet_anchor(ct_b, patch.known, h)
+        rim_fraction = float(np.mean(mass[patch.known] > 0.15)) if patch.known.any() else 0.0
     # This is an inspection priority, not a calibrated error probability.
     # Favor weak evidence, unstable offsets, and long unsupported spans.
     support = np.minimum(1.0, ndi.gaussian_filter(mass, 1.5))
@@ -315,16 +463,20 @@ def grow(
     points,
     known,
     target,
-    evidence: Volume,
+    evidence: Volume | None,
     *,
+    ct: Volume | None = None,
     pins=(),
     window: int = 24,
     commit: int = 8,
     collar: int = 10,
     depth: int = GROW_DEPTH,
     bands=GROW_BANDS,
+    ct_weight: float = 1.50,
 ) -> Result:
-    """Extend an open-boundary sheet by receding-horizon ridge-gradient marching."""
+    """Extend an open-boundary sheet by receding-horizon M7 and/or raw-CT ridge marching."""
+    if evidence is None and ct is None:
+        raise ValueError("Provide an M7 volume, a raw CT volume, or both")
     known, target = np.asarray(known, bool), np.asarray(target, bool)
     if not np.issubdtype(points.dtype, np.floating):
         raise ValueError("Use floating-point XYZ")
@@ -374,27 +526,49 @@ def grow(
             pf[~loc_v] = pf[tuple(ix[:, ~loc_v])]
         n, row_d, col_d = frame(pf, sigma=1.8)
         step_patch = Patch(sl, (1, 1), pf, n, row_d, col_d, loc_c, loc_f)
-        profiles = sample(step_patch, evidence, depth=depth)
-        try:
-            ridges = Ridges.detect(profiles, depth=depth)
-        except ValueError:
-            ridges = None
-        if ridges is not None and loc_f.flat[ridges.cells].any():
-            rim = loc_c.flat[ridges.cells] & (np.abs(ridges.depth) < 4)
-            rim_fracs.append(len(np.unique(ridges.cells[rim])) / max(1, int(loc_c.sum())))
-            bias = float(np.median(ridges.depth[rim])) if rim.sum() >= 6 else 0.0
-            biases.append(bias)
-            links = ridges.links(loc_f.shape)
+        ct_b = ct_bandpass(sample(step_patch, ct, depth=depth)) if ct is not None else None
+        ridges = links = None
+        bias = 0.0
+        if evidence is not None:
+            profiles = sample(step_patch, evidence, depth=depth)
+            try:
+                cand = Ridges.detect(profiles, depth=depth)
+                if loc_f.flat[cand.cells].any():
+                    ridges = cand
+                    rim = loc_c.flat[ridges.cells] & (np.abs(ridges.depth) < 4)
+                    rim_fracs.append(len(np.unique(ridges.cells[rim])) / max(1, int(loc_c.sum())))
+                    bias = float(np.median(ridges.depth[rim])) if rim.sum() >= 6 else 0.0
+                    biases.append(bias)
+                    links = ridges.links(loc_f.shape)
+            except ValueError:
+                ridges = None
+        if links is not None or ct_b is not None:
             graph = MixedPoisson(loc_c, loc_f)
             h = np.zeros(loc_f.shape, dtype=np.float64)
             coarse = h
             for i, band in enumerate(bands):
-                slopes = estimate_slopes(links, h, bias, band)
-                anchor = ridges.near(h, bias, 4.0) if i == len(bands) - 1 else None
+                slopes = estimate_slopes(
+                    links,
+                    h,
+                    bias,
+                    band,
+                    ct_band=ct_b,
+                    ct_weight=ct_weight if links is not None else 1.0,
+                )
+                anchor = None
+                if i == len(bands) - 1:
+                    if ridges is not None:
+                        anchor = ridges.near(h, bias, 4.0)
+                    elif ct_b is not None:
+                        anchor = ct_sheet_anchor(ct_b, loc_c, h)
                 h = 0.16 * h + 0.84 * graph.fit(*slopes, anchor=anchor)
                 if i == max(0, len(bands) - 3):
                     coarse = h
-            _, mass = ridges.near(h, bias, 2.5)
+            if ridges is not None:
+                _, mass = ridges.near(h, bias, 2.5)
+            else:
+                _, mass = ct_sheet_anchor(ct_b, loc_c, h)
+                rim_fracs.append(float(np.mean(mass[loc_c] > 0.15)) if loc_c.any() else 0.0)
             support_full[sl][loc_commit] = np.minimum(
                 1.0, ndi.gaussian_filter(mass, 1.5)
             )[loc_commit]
@@ -441,12 +615,20 @@ def grow(
     return Result(patch, h_final, attention, support, folded, bias, rim_fraction)
 
 
-def repair(points, known, target, evidence: Volume, *, pins=()) -> Result:
-    """High-level API. Handles enclosed holes, bracketed bridges, and open-edge extensions."""
+def repair(
+    points, known, target, evidence: Volume | None = None, *, ct: Volume | None = None, pins=()
+) -> Result:
+    """High-level API. Handles enclosed holes, bridges, and open edges from M7, raw CT, or both."""
+    if evidence is None and ct is None:
+        raise ValueError("Provide an M7 volume, a raw CT volume, or both")
     if is_enclosed(known, target):
         patch = prepare(points, known, target)
-        return solve(patch, sample(patch, evidence), pins=pins)
+        m7_p = sample(patch, evidence) if evidence is not None else None
+        ct_p = sample(patch, ct) if ct is not None else None
+        return solve(patch, m7_p, ct_profiles=ct_p, pins=pins)
     if overhang(known, target) <= 24:
         patch = prepare_open(points, known, target)
-        return solve(patch, sample(patch, evidence), pins=pins)
-    return grow(points, known, target, evidence, pins=pins)
+        m7_p = sample(patch, evidence) if evidence is not None else None
+        ct_p = sample(patch, ct) if ct is not None else None
+        return solve(patch, m7_p, ct_profiles=ct_p, pins=pins)
+    return grow(points, known, target, evidence, ct=ct, pins=pins)
